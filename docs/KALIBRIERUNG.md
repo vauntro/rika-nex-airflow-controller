@@ -249,3 +249,178 @@ Wartezeit 7 s pro Schritt. Rohdaten liegen bei Nico unter `messungen/as5600-labo
 - Nach dem Flashen meldete der Sensor „außerhalb Bereich (−6,9°)“ bei raw 3229. Der gespeicherte Nullpunkt liegt also
   bei ca. raw 3308, nicht mehr bei 3241. Klären, ob „Nullpunkt setzen“ zwischendurch gedrückt wurde; Nullpunkt bei
   „Glut halten“ neu setzen.
+
+## Neukalibrierung im Lab (20.12.2026)
+
+Neuer D1 Mini und neuer AS5600 (alte Teile nach Verpolung defekt), Firmware 0.3.5-luftbox, EEPROM anfangs leer.
+Ziel: AS5600, Servo-Puls und echte Klappenstellung in Übereinstimmung bringen. Reihenfolge: erst die echte Klappe als
+Referenz (Teil A, Riemen ab, Welle von Hand), dann den Servo dagegen (Teil B, mit Riemen). Messung per MQTT vom
+Windows-PC im Lab, Rohdaten bei Nico unter `messungen/kalibrierung-2026-12-20-*`.
+
+### Teil A: AS5600 ↔ echte Klappe (Riemen ab, Welle von Hand, axial nach hinten gedrückt)
+
+**Neuer Nullpunkt „ganz zu“: raw 3198** (Ereignis `luft:nullpunkt:3198`, 18:32:50). Wiederholung: wieder exakt 3198.
+
+| Punkt | Winkel ab „ganz zu“ | raw | AGC | Feldstärke |
+|---|---|---|---|---|
+| Anschlag ganz zu | 0,0° | 3198 | 24–26 | 2067–2111 |
+| A: Sekundärklappe beginnt zu öffnen | 0,3° | 3201 | 24 | 2065 |
+| B = C: Sekundär ganz offen, Primär beginnt | 89,4° (zurück 89,6°) | 119 / 121 | 24 | 2121–2124 |
+| D: Primär gerade ganz offen / Stößel berührt die Klappe noch | 158,0 … 158,5° | 900–905 | 24–26 | 2083–2131 |
+| Anschlag ganz auf | 182,1 … 182,4° | 1174 / 1177 | 24 | 2098 |
+
+- **Kein Leerweg am Zu-Ende:** Die Sekundärklappe öffnet mit der kleinsten Bewegung. Jedes Grad, das der Servo vor
+  „ganz zu“ stehen bleibt, ist offene Sekundärluft.
+- **Übergang Sekundär/Primär ohne Pause und ohne Spiel** (Nico): Die Primärklappe beginnt genau dort, wo die
+  Sekundärklappe ganz offen ist. Auf/ab 89,4° / 89,6°. Damit ist der offene Punkt „liegt der Übergang bei 500 ‰?“ geklärt.
+- **Leerweg am Auf-Ende: ca. 24°** (158° → 182°). Dort berührt der Stößel die Klappe nicht mehr, die Klappe liegt fest
+  ganz offen (Nico). Weiterdrehen ändert die Luft nicht. Das erklärt die 177° bzw. 182° der früheren Messungen.
+- Axialspiel bei „ganz zu“: 0,6–1,0° (22.10.: 2,8°). AGC hinten 24–26, vorn 48–50 – die AGC zeigt die Axiallage an.
+- Ohne Riemen ändert sich der Magnetabstand über den Weg kaum (AGC 24–26 überall).
+
+**Neue Skala (Entscheidung Nico, 20.12.): zwei Abschnitte, 500 ‰ = echter Übergang.**
+
+| ‰ | Winkel | raw ab Nullpunkt | Bedeutung |
+|---|---|---|---|
+| 0 | 0° | 0 | ganz zu |
+| 500 | 89,5° | 1018 | Sekundär ganz offen, Primär beginnt |
+| 1000 | 158,2° | 1800 | Primär gerade ganz offen |
+
+Bereich 158–182° (Leerweg) gilt als 1000 ‰, nicht als Störung. Umgesetzt in 0.3.6-luftbox.
+
+### Teil B: Servo ↔ AS5600, erste Messreihe mit Riemen (18:02–18:08)
+
+Servo ohne Riemen auf 2300 µs gestellt, Welle auf „ganz zu“, Riemen aufgelegt. Mit Riemen bei „ganz zu“ weiter
+raw 3198, AGC 26 – der Riemen verschiebt den Nullpunkt nicht.
+
+| Puls µs | öffnend | schließend | Unterschied |
+|---|---|---|---|
+| 2300 | 0,0° | 1,6° | 1,6° |
+| 2200 | 6,1° | 16,4° | 10,3° |
+| 2100 | 19,0° | 29,1° | 10,1° |
+| 2000 | 32,6° | 42,3° | 9,7° |
+| 1900 | 45,4° | 54,1° | 8,8° |
+| 1800 | 58,5° | 66,6° | 8,2° |
+| 1700 | 71,1° | 78,8° | 7,7° |
+| 1600 | 84,6° | 91,0° | 6,4° |
+| 1500 | 95,7° | 103,1° | 7,4° |
+| 1400 | 107,8° | 114,5° | 6,8° |
+| 1300 | 119,5° | 126,1° | 6,6° |
+| 1200 | 133,0° | 139,2° | 6,2° |
+| 1100 | 147,1° | 152,1° | 4,9° |
+| 1060 | 152,7° | 157,7° | 5,0° |
+| 1020 | 158,7° | 162,2° | 3,4° |
+| 980  | 164,5° | – | – |
+
+- Steigung 7,8 µs/° öffnend, 8,2 µs/° schließend. Magnet mit Riemen überall AGC 22–26, Feldstärke 2056–2129
+  (im Stand gemessen) – Riemenzug verschiebt den Magneten nicht messbar.
+- **Spiel 3–10°** zwischen Auf- und Abwärtsfahrt, an der Luftbox selbst nur 0,2° → sitzt im Antrieb.
+- **Zudrücken hilft nicht:** 2330 µs → kurz 0,1°, nach 0,6 s (Servo kraftlos) wieder 4,7–4,9°; 2360 µs → 2,9°.
+  Kein Zahn gesprungen (2300 µs danach wieder ca. 1,6°).
+- **Ursache:** Riemen zu locker (5–10 mm eindrückbar) und vor allem der **Servohalter federt** unter Riemenzug nach vorn
+  (Nico, 18:16): Die 63 mm lange Servoplatte aus 2-mm-Alu hängt an einer Biegekante, das Riemenrad sitzt davor.
+  0,5 mm Nachgeben ≈ 4,5° an der Welle je Richtung. Beim Zudrücken speichert der Halter Kraft und gibt sie zurück.
+- Beim Nachspannen bzw. Zudrücken ist der Riemen **einen Zahn übergesprungen** (2100 µs → 37,0° statt 19,0°, genau 18°).
+  Korrigiert: Riemen ab, Servo ohne Riemen auf 2300 µs, Welle an „ganz zu“ (0,3°), Riemen neu aufgelegt.
+
+### Teil B: zweite Messreihe, Halter fixiert und Riemen gespannt (18:34–18:40)
+
+Servohalter mit Kabelbinder um die Box gegen das Vorfedern fixiert (nur Labor, im Ofen durch etwas Hitzefestes
+ersetzen), Riemen straffer: Zugseite ca. 3 mm, lose Seite ca. 5 mm eindrückbar.
+
+| Puls µs | öffnend | schließend | Unterschied | Reihe 1 |
+|---|---|---|---|---|
+| 2280 | – | 0,1° | – | – |
+| 2200 | – | 11,0° | – | 10,3° |
+| 2100 | 20,2° | 24,5° | 4,3° | 10,1° |
+| 2000 | 33,3° | 38,1° | 4,8° | 9,7° |
+| 1900 | 45,4° | 50,5° | 5,1° | 8,8° |
+| 1800 | 58,5° | 63,6° | 5,1° | 8,2° |
+| 1700 | 70,7° | 76,5° | 5,8° | 7,7° |
+| 1600 | 83,9° | 88,9° | 4,9° | 6,4° |
+| 1500 | 95,5° | 100,9° | 5,5° | 7,4° |
+| 1400 | 107,3° | 112,8° | 5,5° | 6,8° |
+| 1300 | 119,4° | 124,5° | 5,1° | 6,6° |
+| 1200 | 132,0° | 138,4° | 6,4° | 6,2° |
+| 1100 | 146,6° | 151,4° | 4,8° | 4,9° |
+| 1060 | 152,7° | 157,0° | 4,3° | 5,0° |
+| 1020 | 158,6° | 162,3° | 3,8° | 3,4° |
+| 980  | 164,4° | – | – | – |
+
+- Spiel im Mittel **5,0°** (Reihe 1: 7,0°), gleichmäßig über den Weg → Ausgleich per Fahrtrichtung in der Firmware.
+- „Ganz zu“ bei **2280 µs: 0,1°**, ohne Zurückfedern. Magnet AGC 21–25.
+
+**Schließtest (18:41):** je 3× von 1020 µs (158,5–158,6°) und von 1600 µs (83,9–84,3°) direkt auf 2280 µs:
+**6/6 Mal 0,1°**, kein Zurückfedern, kein Zahnsprung. Offene Stellungen aus gleicher Richtung auf 0,5° wiederholbar.
+Fahrt ganz auf → ganz zu ca. 0,8 s (passt in den 1-s-Puls). **Entscheidung: Riemen behalten**, kein Direktantrieb.
+
+**Abgeleitete Firmware-Werte (0.3.6-luftbox):**
+
+| ‰ | Winkel | raw ab Nullpunkt | Puls öffnend | Puls schließend |
+|---|---|---|---|---|
+| 0 | 0° | 0 | 2280 µs | 2280 µs |
+| 500 | 89,5° | 1018 | 1552 µs | 1595 µs |
+| 1000 | 158,2° | 1800 | 1022 µs | 1051 µs |
+
+Grenzen 1000–2280 µs, Nachstellen mit 8 µs/°, Riemensprung-Erkennung ab 12° Abweichung.
+Per OTA geflasht 20.12., 19:54 (Build auf NHFNNB01, RAM 39,6 %, Flash 32,9 %). Nullpunkt 3198 blieb im EEPROM erhalten.
+
+### Kontrollfahrt 0.3.6-luftbox (20.12.2026, 21:58–21:59)
+
+| Schritt | Soll ‰ | Ist ‰ | Winkel | Abweichung |
+|---|---|---|---|---|
+| Anfeuern | 1000 | 998 | 157,9° | −2 |
+| 750 von oben | 750 | 732 | 121,4° | −18 |
+| Abbrand stark | 500 | 498 | 89,0° | −2 |
+| Abbrand mittel | 335 | 341 | 61,0° | +6 |
+| 250 von oben | 250 | 260 | 46,5° | +10 |
+| Abbrand leicht | 165 | 170 | 30,5° | +5 |
+| Glut halten | 0 | 0 | 0,1° | 0 |
+| 250 von unten | 250 | 244 | 43,7° | −6 |
+| 750 von unten | 750 | 730 | 121,0° | −20 |
+| Glut halten (Ende) | 0 | 0 | 0,1° | 0 |
+
+- Alle Stellungen mit einer Fahrt „ok“, kein Nachstellen, kein Riemensprung, Magnet ok (AGC 21–23).
+- Voreinstellungen höchstens 6 ‰ daneben, „Glut halten“ exakt 0,1°.
+- **750 ‰ aus beiden Richtungen ca. −20 ‰** (121° statt 123,9°): systematisch, die Pulskennlinie ist zwischen
+  500 und 1000 ‰ nicht ganz linear. Abhilfe bei Bedarf: Stützpunkt bei 750 ‰ ergänzen.
+- 250 ‰: 16 ‰ (2,8°) Richtungsunterschied, im Rahmen.
+- Rohdaten bei Nico: `messungen/kontrollfahrt-2026-12-20-v036-*`.
+
+### Feinkalibrierung der Voreinstellungen (20.12.2026, 22:02–22:15)
+
+Wunsch Nico: Die festen Stellungen sollen sauber erreicht werden. Je Stellung und Fahrtrichtung den Puls gesucht,
+der den Zielwinkel auf ±0,5° trifft (immer neu aus derselben Richtung angefahren, je 2× bestätigt).
+
+| Stellung | Sollwinkel | öffnend: Puls → Winkel | schließend: Puls → Winkel | 0.3.6 |
+|---|---|---|---|---|
+| Anfeuern 1000 ‰ | ≥ 158° | 1010 µs → 160,1° | 1022 µs → 161,1° | 157,9° |
+| 750 ‰ | 123,9° | 1265 µs → 123,6° (3×) | 1305 µs → 123,5–123,7° | 121,0–121,4° |
+| Abbrand stark 500 ‰ | 89,5° | 1555 µs → 89,1° (3×) | 1590 µs → 89,2–89,3° | 89,0° |
+| Abbrand mittel 335 ‰ | 60,0° | 1786 µs → 60,0–60,3° | 1819 µs → 59,8–60,0° | 61,0° |
+| Abbrand leicht 165 ‰ | 29,5° | 2030 µs → 29,4–29,7° | 2060 µs → 29,4° (3×) | 30,5° |
+| Glut halten 0 ‰ | 0° | 2280 µs → 0,1° | 2280 µs → 0,1° | 0,1° |
+
+- Aus gleicher Richtung auf ±0,2° wiederholbar; zwischen Öffnen und Schließen 30–40 µs (3–4°).
+- → **0.3.7-luftbox:** diese Pulse als Stützpunkte je Richtung (dazwischen linear), Nachstellen bei Voreinstellungen
+  schon ab 1° Abweichung, kleinster Korrekturschritt 5 µs (eine PCA9685-Stufe).
+- Im Vorlauf wurden als Startstellung auch 880 und 998 µs gefahren (unter der neuen Grenze 1000 µs, über dem Anschlag), unauffällig.
+- Rohdaten bei Nico: `messungen/presets-2026-12-20-*`.
+
+### Kontrollfahrt 0.3.7-luftbox (20.12.2026, 22:25–22:26)
+
+Geflasht 22:20 per OTA (Board nach ca. 2,5 min wieder online), Nullpunkt erhalten (raw 3199 = 0,1°).
+
+| Stellung | öffnend ↑ | schließend ↓ |
+|---|---|---|
+| Glut halten | 0,1° | 0,1° |
+| Abbrand leicht (29,5°) | 29,9° (+0,4°) | 30,0° (+0,5°) |
+| Abbrand mittel (60,0°) | 60,2° (+0,2°) | 60,9° (+0,9°) |
+| Abbrand stark (89,5°) | 89,0° (−0,5°) | 89,6° (+0,1°) |
+| 750 ‰ (123,9°) | 123,5° (−0,4°) | 123,5° (−0,4°) |
+| Anfeuern | 160,1° (gewollt, im Leerweg) | – |
+
+- Alle Stellungen mit einer Fahrt, kein Nachstellen, kein Riemensprung, Magnet ok (AGC 21–23).
+- Voreinstellungen auf ≤ 0,5° genau, einzige Ausnahme Abbrand mittel schließend +0,9° (Feinkalibrierung: 59,8–60,0°).
+  Falls das wiederholt auftritt: Puls 1819 µs um ca. 5–8 µs erhöhen.
+- Rohdaten bei Nico: `messungen/kontrollfahrt-2026-12-20-v037-*`.
