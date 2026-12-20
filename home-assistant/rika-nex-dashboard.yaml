@@ -35,6 +35,12 @@ views:
             entities:
               - entity: binary_sensor.rika_nex_tuer
                 name: Feuerraumtür
+              - entity: sensor.rika_nex_tuer_automatik_status
+                name: Türautomatik
+              - entity: switch.rika_nex_tuer_automatik
+                name: Türautomatik ein
+              - entity: number.rika_nex_tuer_haltezeit
+                name: Anfeuern nach Schließen (min)
               - entity: button.rika_nex_angeheizt
                 name: Angeheizt (Ereignis)
               - entity: button.rika_nex_nachgelegt

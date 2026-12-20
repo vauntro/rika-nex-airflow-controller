@@ -8,6 +8,9 @@ Stand: Firmware 0.3.0-luftbox (22.10.). Alle Entitäten hängen am Gerät **RIKA
 |---|---|
 | **Brennraumtemperatur** (°C) | Typ-K-Fühler über MAX6675, leicht geglättet, alle 5 s. Später die Regelgröße. |
 | **Feuerraumtür** (offen/zu) | Türkontakt. Öffnen und Schließen landen zusätzlich als Ereignis im Log. Ein Kabelbruch zeigt „offen“, das ist die sichere Seite. |
+| **Türautomatik** (Schalter, ab 0.4.0) | Ein = Tür auf fährt die Luftbox sofort ganz auf; nach dem Schließen bleibt sie die Haltezeit lang auf und fährt dann zurück zur Stellung vorher (aus „Glut halten“ auf „Abbrand stark“). Details in `firmware/rika-nex-controller/LIESMICH.md`. |
+| **Anfeuern nach Türschließen** (min, ab 0.4.0) | Haltezeit nach dem Schließen, 0–60 min, Start 10 min. |
+| **Türautomatik Status** (Text, ab 0.4.0) | „bereit“, „aus“, „Tür offen · Anfeuern, danach …“ oder „Anbrennen · noch N min, danach …“. |
 | **Angeheizt** / **Nachgelegt** (Buttons) | Bewegen nichts. Sie setzen nur eine Zeitmarke ins Log, damit man in den Kurven sieht, wann angefeuert bzw. nachgelegt wurde. |
 
 ## Luftbox: Steuerung (Soll)

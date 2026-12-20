@@ -3,7 +3,8 @@
 // Misst Brennraumtemperatur, Türkontakt und Netz/Akku und stellt die Luftbox über
 // den Servo (Soll aus Home Assistant: Regler oder Voreinstellung), mit dem AS5600 als
 // Ist-Wert-Kontrolle. Noch keine automatische Regelung: die Stellung gibt man in
-// Home Assistant vor, alles wird per MQTT mitgeloggt.
+// Home Assistant vor, alles wird per MQTT mitgeloggt. Einzige Automatik ist die
+// Türautomatik (ab 0.4.0): Tür auf -> Luftbox ganz auf, siehe luftbox.h.
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -35,6 +36,9 @@ bool onMains = true;
 float batteryVolts = NAN;
 
 unsigned long lastSample = 0;
+unsigned long lastDoorPoll = 0;
+bool doorRaw = true;               // ungefilterter Pegel (true = offen)
+unsigned long doorRawSince = 0;    // seit wann doorRaw anliegt
 unsigned long lastPublish = 0;
 unsigned long lastMqttAttempt = 0;
 
@@ -179,15 +183,6 @@ void sample() {
                        : tempFiltered + TEMP_FILTER_ALPHA * (lastReading.celsius - tempFiltered);
   }
 
-  bool nowOpen = digitalRead(PIN_DOOR) == HIGH;  // Pull-up: offen oder Kabelbruch = HIGH
-  if (nowOpen != doorOpen) {
-    doorOpen = nowOpen;
-    if (mqtt.connected()) {
-      mqtt.publish(topic("tuer").c_str(), doorOpen ? "offen" : "zu", true);
-      mqtt.publish(topic("event").c_str(), doorOpen ? "tuer_auf" : "tuer_zu");
-    }
-  }
-
   bool nowMains = PIN_MAINS_SENSE < 0 || digitalRead(PIN_MAINS_SENSE) == HIGH;
   if (nowMains != onMains) {
     onMains = nowMains;
@@ -199,6 +194,26 @@ void sample() {
 #else
   batteryVolts = analogReadMilliVolts(PIN_BATTERY) / 1000.0f * BATTERY_DIVIDER;
 #endif
+}
+
+// Türkontakt im schnellen Takt, entprellt. Pull-up: offen oder Kabelbruch = HIGH.
+bool readDoorPin() { return digitalRead(PIN_DOOR) == HIGH; }
+
+void pollDoor() {
+  unsigned long now = millis();
+  bool raw = readDoorPin();
+  if (raw != doorRaw) {
+    doorRaw = raw;
+    doorRawSince = now;
+    return;
+  }
+  if (raw == doorOpen || now - doorRawSince < DOOR_DEBOUNCE_MS) return;
+  doorOpen = raw;
+  luftbox::doorChanged(doorOpen);  // zuerst fahren, dann melden
+  if (mqtt.connected()) {
+    mqtt.publish(topic("tuer").c_str(), doorOpen ? "offen" : "zu", true);
+    mqtt.publish(topic("event").c_str(), doorOpen ? "tuer_auf" : "tuer_zu");
+  }
 }
 
 void publishMeasurements() {
@@ -253,6 +268,13 @@ void setup() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   luftbox::begin(mqtt, publishDiscovery, topic);
 
+  // Türzustand beim Start übernehmen. Steht die Tür offen (oder ist der Kontakt unterbrochen),
+  // greift die Türautomatik sofort: sichere Seite, auch wenn sonst nach dem Start nichts fährt.
+  delay(DOOR_DEBOUNCE_MS);
+  doorRaw = doorOpen = readDoorPin();
+  doorRawSince = millis();
+  if (doorOpen) luftbox::doorChanged(true);
+
   setupWifi();
   ArduinoOTA.setHostname(DEVICE_ID);
   ArduinoOTA.setPassword(OTA_PASSWORD);
@@ -270,6 +292,10 @@ void loop() {
   luftbox::loop();
 
   unsigned long now = millis();
+  if (now - lastDoorPoll >= DOOR_POLL_MS) {
+    lastDoorPoll = now;
+    pollDoor();
+  }
   if (now - lastSample >= SAMPLE_INTERVAL_MS) {
     lastSample = now;
     sample();
