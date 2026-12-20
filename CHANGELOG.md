@@ -16,7 +16,7 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 - AS5600 antwortete zunächst nicht (auch ein zweiter Chip nicht), angesteckt gab es Neustarts/Hänger des D1.
   Ursache: SDA und SCL hatten Durchgang zu GND (Kurzschluss in Verdrahtung/Platine, von Nico behoben). Danach
   antwortet der AS5600: Magnet ok, Feldstärke 2006–2009, **AGC 128 = Maximum** (21.11.: 29), Sensor muss näher
-  bzw. mittiger an den Magneten. Danach „Nullpunkt setzen“ (EEPROM des neuen D1 ist leer).
+  bzw. mittiger an den Magneten. Nach dem Ausrichten AGC 42 (Nico, 18:17). Danach „Nullpunkt setzen“ (EEPROM des neuen D1 ist leer).
 - Abschluss-Check 0.3.5 (20.12., 18:06): alle Werte kommen an, Temperatur ok, stabil, keine Aussetzer.
 - `VERKABELUNG-D1-MINI.md`: SCK = D0, Netzerkennung nicht bestückt (vorgesehen D5).
 

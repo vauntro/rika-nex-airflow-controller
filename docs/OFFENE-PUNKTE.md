@@ -68,7 +68,7 @@ gepuffert werden).
 
 ## Platine D1 Mini (Inbetriebnahme 20.12.2026)
 
-- AS5600 ausrichten: AGC steht auf 128 (Maximum), Ziel etwa 20–60. Danach bei ganz geschlossener Box
+- AS5600 ausgerichtet (AGC 42, 20.12.). Offen: bei ganz geschlossener Box
   „Nullpunkt setzen“ und Endpunkte prüfen. Erst dann den Servo wieder fahren.
 - PCA9685 noch nicht bestätigt (wird nur seriell gemeldet); beim nächsten USB-Anschluss prüfen.
 - Ursache des SDA/SCL-Kurzschlusses gegen GND auf der Platine für die nächste Revision festhalten.
