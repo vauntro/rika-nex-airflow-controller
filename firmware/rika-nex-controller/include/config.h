@@ -79,13 +79,23 @@
 #define PCA9685_ADDR     0x40
 #define SERVO_CHANNEL    1          // zweiter Kanal von links
 #define SERVO_MOVE_MS    1000UL     // Puls nur zum Anfahren, danach aus (Servo hält nicht)
-// Abbildung ‰ -> Servo-Puls. VORLÄUFIG (Geodreieck 21.10.), nach dem Koppeln an der
-// Luftbox mit dem AS5600 kalibrieren. Die Werte sind zugleich die harten Grenzen.
-#define AIR_US_AT_0      2360       // 0 ‰    = ganz zu (gemessen 27.10.: vollständig geschlossen)
-#define AIR_US_AT_1000   860        // 1000 ‰ = ganz auf (bestätigt 28.10.: Endlage stimmt)
+// Abbildung ‰ -> Servo-Puls, kalibriert im Lab 20.12.2026 (Riemen gespannt, Servohalter fixiert).
+// Drei Stützpunkte (0 / 500 / 1000 ‰), dazwischen linear. Wegen ca. 5° Spiel im Riemenantrieb
+// je Fahrtrichtung eigene Werte: öffnend (‰ steigt) bzw. schließend (‰ fällt).
+#define AIR_US_OPEN_0      2280
+#define AIR_US_OPEN_500    1552
+#define AIR_US_OPEN_1000   1022
+#define AIR_US_CLOSE_0     2280     // ganz zu: 6/6 Fahrten 0,1°, auch aus ganz auf (Schließtest 20.12.)
+#define AIR_US_CLOSE_500   1595
+#define AIR_US_CLOSE_1000  1051
+// Harte Grenzen des Pulses. Über 2280 µs drückt der Servo gegen die geschlossene Klappe,
+// der Halter federt zurück und der Riemen kann springen (20.12.: Zahnsprung nach 2330/2360 µs).
+#define AIR_US_LIMIT_CLOSED 2280
+#define AIR_US_LIMIT_OPEN   1000    // ca. 162°, schon im Leerweg (Primär ab 158,2° ganz offen)
+#define AIR_US_PER_DEG      8.0f    // Steigung Servo über Riemen (7,8 öffnend / 8,2 schließend)
 // Software-Sperre (wie der Hebel am Original-Schieber): der freie Regler fährt nicht
 // unter diesen Wert, ganz zu nur über die Auswahl "Glut halten".
-// Zwischenanschlag gemessen bei ca. 152 ‰ (27,6°).
+// Alter Zwischenanschlag des Handschiebers bei ca. 27,6° ≈ 154 ‰ (neue Skala).
 #define AIR_LOCK_PERMILLE 160
 // Plausibilitätsprüfung nach jeder Fahrt (Ist vom AS5600 gegen Soll)
 #define AIR_CHECK_DELAY_MS     500UL
@@ -96,6 +106,9 @@
 #define AIR_CORR_MAX              2
 #define AIR_CLOSED_TOL_PERMILLE   11   // bei Soll 0 ‰ ("Glut halten"): ca. 2°
 #define AIR_CORR_MIN_US           10   // kleinster Korrekturschritt (Totband/Getriebespiel)
+// Riemensprung: ein Zahn am 20er-Rad = 18°. Weicht das Ist nach der Fahrt um mehr als diesen
+// Winkel vom Soll ab, wird nicht nachgestellt, sondern "Riemen übergesprungen?" gemeldet.
+#define AIR_BELT_JUMP_DEG         12.0f
 // Voreinstellungen für Home Assistant: Name, Stellung in ‰ (mittel/leicht vorläufig)
 #define AIR_PRESETS \
   {"Anfeuern", 1000}, {"Abbrand stark", 500}, {"Abbrand mittel", 335}, \
@@ -105,8 +118,14 @@
 #define AIR_PRESET_NEAR_PERMILLE 15
 
 #define AS5600_ADDR           0x36
-#define AS_RAW_CLOSED_DEFAULT 3241   // ganz zu an der Sensorbrücke (21.11.2026); "Nullpunkt setzen" überschreibt im EEPROM
-#define AS_RAW_SPAN           2018   // ganz zu -> ganz auf = 177,3° (Sensorbrücke, Anschlag 21.11.2026)
+#define AS_RAW_CLOSED_DEFAULT 3198   // ganz zu (Lab 20.12.2026); "Nullpunkt setzen" überschreibt im EEPROM
+// Skala in zwei Abschnitten (Entscheidung Nico 20.12.2026), Weg ab "ganz zu" in raw (4096 = 360°):
+//   0–500 ‰    Sekundärklappe öffnet (0 … 89,5°), Primär zu
+//   500–1000 ‰ Primärklappe öffnet (89,5 … 158,2°), Sekundär ganz offen
+//   darüber Leerweg bis zum Anschlag (182,3°): Stößel frei, Klappe ganz offen -> zählt als 1000 ‰
+#define AS_RAW_AT_500         1018   // 89,5°  Übergang Sekundär/Primär
+#define AS_RAW_AT_1000        1800   // 158,2° Primär gerade ganz offen
+#define AS_RAW_STOP_OPEN      2074   // 182,3° Anschlag ganz auf (von Hand 182,1–182,4°)
 #define AS_TOL_RAW            57     // ca. 5° Toleranz an den Anschlägen
 #define AS_CHANGE_RAW         6      // ca. 0,5°: sofort senden
 #define AS_INTERVAL_MS        100UL
@@ -122,4 +141,4 @@
 // MQTT
 #define DEVICE_ID    "rika_nex"
 #define TOPIC_PREFIX "rika_nex/"
-#define FW_VERSION   "0.3.5-luftbox"
+#define FW_VERSION   "0.3.6-luftbox"

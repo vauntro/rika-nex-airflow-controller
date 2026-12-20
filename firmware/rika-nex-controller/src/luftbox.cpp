@@ -16,6 +16,7 @@ TopicFn topic = nullptr;
 bool pcaOk = false;
 int soll = -1;                  // Soll-Stellung in ‰, -1 = seit dem Start nicht gestellt
 int ist = -1;                   // Ist-Stellung (AS5600) in ‰, -1 = ungültig
+int istRaw = -1;                // Ist als Weg ab "ganz zu" in raw (0 … AS_RAW_STOP_OPEN), -1 = ungültig
 int asRawClosed = AS_RAW_CLOSED_DEFAULT;
 unsigned long pulseUntil = 0;   // 0 = kein Puls aktiv
 unsigned long checkAt = 0;      // Zeitpunkt der Plausibilitätsprüfung nach einer Fahrt
@@ -85,11 +86,32 @@ bool pulse(int us) {
   return true;
 }
 
-// --- Umrechnung ‰ <-> µs ---------------------------------------------------------
-int permilleToUs(int p) {
+// --- Umrechnung ‰ <-> µs / raw (Skala in zwei Abschnitten) ---------------------------
+int clampUs(int us) { return constrain(us, AIR_US_LIMIT_OPEN, AIR_US_LIMIT_CLOSED); }
+
+// opening = true: Ziel liegt offener als die aktuelle Stellung (‰ steigt)
+int permilleToUs(int p, bool opening) {
   p = constrain(p, 0, 1000);
-  int us = AIR_US_AT_0 + (int)lroundf(p * (AIR_US_AT_1000 - AIR_US_AT_0) / 1000.0f);
-  return constrain(us, min(AIR_US_AT_0, AIR_US_AT_1000), max(AIR_US_AT_0, AIR_US_AT_1000));
+  int u0 = opening ? AIR_US_OPEN_0 : AIR_US_CLOSE_0;
+  int u5 = opening ? AIR_US_OPEN_500 : AIR_US_CLOSE_500;
+  int u10 = opening ? AIR_US_OPEN_1000 : AIR_US_CLOSE_1000;
+  float us = p <= 500 ? u0 + (u5 - u0) * p / 500.0f : u5 + (u10 - u5) * (p - 500) / 500.0f;
+  return clampUs((int)lroundf(us));
+}
+
+// Soll in ‰ -> Weg in raw ab "ganz zu"
+float permilleToRaw(int p) {
+  p = constrain(p, 0, 1000);
+  return p <= 500 ? AS_RAW_AT_500 * p / 500.0f
+                  : AS_RAW_AT_500 + (AS_RAW_AT_1000 - AS_RAW_AT_500) * (p - 500) / 500.0f;
+}
+
+// Weg in raw ab "ganz zu" -> ‰; der Leerweg über AS_RAW_AT_1000 zählt als 1000 ‰
+int rawToPermille(int rel) {
+  if (rel <= 0) return 0;
+  if (rel >= AS_RAW_AT_1000) return 1000;
+  if (rel <= AS_RAW_AT_500) return (int)lroundf(rel * 500.0f / AS_RAW_AT_500);
+  return 500 + (int)lroundf((rel - AS_RAW_AT_500) * 500.0f / (AS_RAW_AT_1000 - AS_RAW_AT_500));
 }
 
 const char* presetName(int permille) {
@@ -112,7 +134,10 @@ void moveTo(int permille, bool viaPreset) {
     permille = AIR_LOCK_PERMILLE;
     event("luft:sperre");
   }
-  int us = permilleToUs(permille);
+  // Fahrtrichtung aus der Ist-Stellung (sonst letztes Soll) bestimmt die Pulstabelle
+  int from = ist >= 0 ? ist : soll;
+  bool opening = from < 0 ? true : permille > from;
+  int us = permilleToUs(permille, opening);
   if (!pulse(us)) return;
   soll = permille;
   lastUs = us;
@@ -182,6 +207,7 @@ void readAngle() {
   uint8_t b[2], st;
   if (!asRead(0x0C, b, 2) || !asRead(0x0B, &st, 1)) {
     ist = -1;
+    istRaw = -1;
     if (lastSensorStatus != "keine Antwort") {
       lastSensorStatus = "keine Antwort";
       pub("luft/magnet", lastSensorStatus, true);
@@ -206,10 +232,10 @@ void readAngle() {
   int rel = ((raw - asRawClosed) % 4096 + 4096) % 4096;
   bool inRange = true;
   if (rel >= 4096 - AS_TOL_RAW) rel = 0;
-  else if (rel > AS_RAW_SPAN && rel <= AS_RAW_SPAN + AS_TOL_RAW) rel = AS_RAW_SPAN;
-  else if (rel > AS_RAW_SPAN) inRange = false;
+  else if (rel > AS_RAW_STOP_OPEN && rel <= AS_RAW_STOP_OPEN + AS_TOL_RAW) rel = AS_RAW_STOP_OPEN;
+  else if (rel > AS_RAW_STOP_OPEN) inRange = false;
   if (status == "ok" && !inRange) {
-    int dev = rel - AS_RAW_SPAN < 4096 - rel ? rel - AS_RAW_SPAN : -(4096 - rel);
+    int dev = rel - AS_RAW_STOP_OPEN < 4096 - rel ? rel - AS_RAW_STOP_OPEN : -(4096 - rel);
     char tb[40];
     snprintf(tb, sizeof(tb), "außerhalb Bereich (%+.1f°)", dev * 360.0f / 4096.0f);
     status = tb;
@@ -220,9 +246,11 @@ void readAngle() {
   }
   if (status != "ok") {
     ist = -1;
+    istRaw = -1;
     return;
   }
-  ist = (int)lroundf(rel * 1000.0f / AS_RAW_SPAN);
+  istRaw = rel;
+  ist = rawToPermille(rel);
   int d = abs(raw - lastAsRawPublished);
   d = min(d, 4096 - d);
   if (d < AS_CHANGE_RAW && millis() - lastAsPublish < AS_PUBLISH_MS) return;
@@ -244,15 +272,27 @@ void checkPosition() {
   }
   int diff = ist - soll;
   pub("luft/abweichung", String(diff), true);
+  // Abweichung als Winkel; bei Soll 1000 ‰ zählt der Leerweg darüber nicht als Abweichung
+  float diffDeg = (istRaw - permilleToRaw(soll)) * 360.0f / 4096.0f;
+  if (soll == 1000 && diffDeg > 0) diffDeg = 0;
+  if (fabsf(diffDeg) > AIR_BELT_JUMP_DEG) {
+    // So viel Abweichung kommt nicht vom Spiel (ca. 5°), sondern von einem übergesprungenen Riemen
+    // (ein Zahn = 18°) oder einer klemmenden Klappe. Nicht nachstellen, Störung melden.
+    correctionsLeft = 0;
+    char tb[48];
+    snprintf(tb, sizeof(tb), "Störung: Riemen übergesprungen? (%+.0f°)", diffDeg);
+    setStatus(tb);
+    event("luft:riemensprung:" + String((int)lroundf(diffDeg)));
+    return;
+  }
   int tol = soll == 0 ? AIR_CLOSED_TOL_PERMILLE : AIR_CHECK_TOL_PERMILLE;
   if (abs(diff) > tol && correctionsLeft > 0 && lastUs > 0) {
-    // Nachstellen: Puls um die gemessene Abweichung korrigieren, innerhalb der harten Grenzen.
+    // Nachstellen: Puls um die gemessene Winkelabweichung korrigieren, innerhalb der harten Grenzen.
     // Bei Soll 0 ‰ bleibt der Puls an der Grenze, die Fahrt wird dann einfach wiederholt.
     correctionsLeft--;
-    float usPerPermille = (AIR_US_AT_1000 - AIR_US_AT_0) / 1000.0f;
-    int step = (int)lroundf(-diff * usPerPermille);
+    int step = (int)lroundf(diffDeg * AIR_US_PER_DEG);  // offener als Soll -> größerer Puls
     if (abs(step) < AIR_CORR_MIN_US) step = step < 0 ? -AIR_CORR_MIN_US : AIR_CORR_MIN_US;
-    int us = constrain(lastUs + step, min(AIR_US_AT_0, AIR_US_AT_1000), max(AIR_US_AT_0, AIR_US_AT_1000));
+    int us = clampUs(lastUs + step);
     if (pulse(us)) {
       lastUs = us;
       pub("luft/stellung", String(soll) + " ‰ / " + String(us) + " µs", true);

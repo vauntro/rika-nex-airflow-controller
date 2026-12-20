@@ -1,6 +1,6 @@
 # RIKA NEX – Firmware (Logger + Luftbox)
 
-Stand 0.3.3-luftbox (geflasht 21.11.2026; vorher 0.3.2-luftbox vom 27.10.). Läuft auf dem Produktiv-D1-Mini (rika_nex.local).
+Stand 0.3.6-luftbox (Kalibrierung Lab 20.12.2026, noch nicht geflasht; auf dem Board 0.3.5-luftbox). Läuft auf dem Produktiv-D1-Mini (rika_nex.local).
 Misst Brennraumtemperatur, Tür, Netz/Akku und stellt die Luftbox über den Servo;
 der AS5600 kontrolliert die Ist-Stellung. Noch **keine automatische Regelung** –
 die Stellung kommt aus Home Assistant.
@@ -37,25 +37,34 @@ Dashboard zum Einfügen: `../../home-assistant/rika-nex-dashboard.yaml`.
 
 - Nach dem Start bewegt sich nichts, bis ein Soll kommt.
 - Jede Fahrt: 1000 ms Puls, danach Puls aus (Servo hält nicht aktiv).
+- Skala (ab 0.3.6) in zwei Abschnitten: 0–500 ‰ = Sekundärklappe öffnet (0–89,5°), 500–1000 ‰ = Primärklappe
+  öffnet (89,5–158,2°). Der Leerweg bis zum Anschlag (182,3°) zählt als 1000 ‰.
+- Pulse je Fahrtrichtung (ab 0.3.6), weil der Riemenantrieb ca. 5° Spiel hat: öffnend 2280/1552/1022 µs,
+  schließend 2280/1595/1051 µs für 0/500/1000 ‰, dazwischen linear. Harte Grenzen 1000–2280 µs.
 - Software-Sperre: Regler und spätere Regelung nicht unter 160 ‰ (alter Zwischenanschlag
-  bei ca. 152 ‰); ganz zu nur über „Glut halten“.
+  bei ca. 154 ‰); ganz zu nur über „Glut halten“.
 - Nachstellen (ab 0.3.3): Liegt das Ist 0,5 s nach der Fahrt mehr als 20 ‰ neben dem Soll (bei „Glut halten“
-  mehr als 11 ‰ ≈ 2°), fährt die Firmware mit einem um die Abweichung korrigierten Puls nach, höchstens
-  2-mal (`AIR_CORR_MAX`, 0 = aus). Bei „Glut halten“ wird die Fahrt an der Grenze 2360 µs wiederholt.
+  mehr als 11 ‰ ≈ 2°), fährt die Firmware mit einem um die Winkelabweichung korrigierten Puls nach (8 µs/°), höchstens
+  2-mal (`AIR_CORR_MAX`, 0 = aus). Bei „Glut halten“ wird die Fahrt an der Grenze 2280 µs wiederholt.
+- Riemensprung (ab 0.3.6): Weicht das Ist nach der Fahrt um mehr als 12° vom Soll ab (ein Zahn = 18°), wird nicht
+  nachgestellt. Status „Störung: Riemen übergesprungen? (±x°)“, Ereignis `luft:riemensprung:<°>`.
   Ereignis `luft:nachstellen:<Abweichung>/<µs>us`, Status „Nachstellen …“.
 - Plausibilität: bleibt die Abweichung danach über der Toleranz → Status „Abweichung“ und Ereignis `luft:abweichung:…`.
   Vor dem Koppeln und Kalibrieren ist das normal (Servo und Box sind noch nicht verbunden).
 - Ereignisse auf `rika_nex/event`: `luft:<‰>/<µs>us`, `luft:sperre`, `luft:abweichung:<‰>`,
   `luft:nullpunkt:<raw>`, `luft:kalibrierung:<µs>us`, `tuer_auf`, `tuer_zu`, `nachgelegt`, …
 
-## Kalibrierung der Endpunkte
+## Kalibrierung
 
-`AIR_US_AT_0` / `AIR_US_AT_1000` in `include/config.h`:
+Stützpunkte in `include/config.h` (`AIR_US_OPEN_*`, `AIR_US_CLOSE_*`, `AS_RAW_AT_500`, `AS_RAW_AT_1000`),
+gemessen im Lab am 20.12.2026 mit gespanntem Riemen und fixiertem Servohalter:
 
-| Stellung | Puls | Stand |
-|---|---|---|
-| 0 ‰ = ganz zu („Glut halten“) | 2360 µs | angetastet 27.10.2026, vollständig geschlossen |
-| 1000 ‰ = ganz auf („Anfeuern“) | 860 µs | noch vorläufig – mit „Servo-Puls (Kalibrierung)“ antasten |
+| ‰ | Winkel | Puls öffnend | Puls schließend | Bedeutung |
+|---|---|---|---|---|
+| 0 | 0° | 2280 µs | 2280 µs | ganz zu („Glut halten“) |
+| 500 | 89,5° | 1552 µs | 1595 µs | Sekundär ganz offen, Primär beginnt |
+| 1000 | 158,2° | 1022 µs | 1051 µs | Primär ganz offen („Anfeuern“) |
 
-Vorgehen: mit „Servo-Puls (Kalibrierung)“ den Anschlag antasten, mit dem AS5600 prüfen
-(ca. 20 µs vor dem Anschlag), Wert eintragen, neu flashen. Details: `docs/KALIBRIERUNG.md`.
+Nullpunkt „ganz zu“ raw 3198 (per „Nullpunkt setzen“ im EEPROM). Nicht über 2280 µs drücken: Dann federt der
+Halter zurück und der Riemen kann springen. Nach Änderungen an Riemenspannung oder Halter zwei Stellungen prüfen.
+Details und Messreihen: `docs/KALIBRIERUNG.md`.

@@ -286,7 +286,7 @@ Windows-PC im Lab, Rohdaten bei Nico unter `messungen/kalibrierung-2026-12-20-*`
 | 500 | 89,5° | 1018 | Sekundär ganz offen, Primär beginnt |
 | 1000 | 158,2° | 1800 | Primär gerade ganz offen |
 
-Bereich 158–182° (Leerweg) gilt als 1000 ‰, nicht als Störung. Noch nicht in der Firmware.
+Bereich 158–182° (Leerweg) gilt als 1000 ‰, nicht als Störung. Umgesetzt in 0.3.6-luftbox.
 
 ### Teil B: Servo ↔ AS5600, erste Messreihe mit Riemen (18:02–18:08)
 
@@ -320,7 +320,47 @@ raw 3198, AGC 26 – der Riemen verschiebt den Nullpunkt nicht.
 - **Ursache:** Riemen zu locker (5–10 mm eindrückbar) und vor allem der **Servohalter federt** unter Riemenzug nach vorn
   (Nico, 18:16): Die 63 mm lange Servoplatte aus 2-mm-Alu hängt an einer Biegekante, das Riemenrad sitzt davor.
   0,5 mm Nachgeben ≈ 4,5° an der Welle je Richtung. Beim Zudrücken speichert der Halter Kraft und gibt sie zurück.
-- Maßnahme (Nico): Fixierung im „U“ des Servohalters, Langlöcher zum Spannen ca. 3 mm länger, Riemen auf ca. 2–3 mm
-  Eindrücktiefe spannen. Danach Messreihe wiederholen, nicht über 2300 µs hinaus drücken.
-- Alternative, falls danach noch deutlich mehr als ca. 3° Spiel: Direktantrieb vorne auf der Welle (spielfreie
-  Kupplung), AS5600 bleibt hinten. Pulswerte dieser Reihe gelten nach dem Umbau nicht mehr, die Klappenwinkel aus Teil A schon.
+- Beim Nachspannen bzw. Zudrücken ist der Riemen **einen Zahn übergesprungen** (2100 µs → 37,0° statt 19,0°, genau 18°).
+  Korrigiert: Riemen ab, Servo ohne Riemen auf 2300 µs, Welle an „ganz zu“ (0,3°), Riemen neu aufgelegt.
+
+### Teil B: zweite Messreihe, Halter fixiert und Riemen gespannt (18:34–18:40)
+
+Servohalter mit Kabelbinder um die Box gegen das Vorfedern fixiert (nur Labor, im Ofen durch etwas Hitzefestes
+ersetzen), Riemen straffer: Zugseite ca. 3 mm, lose Seite ca. 5 mm eindrückbar.
+
+| Puls µs | öffnend | schließend | Unterschied | Reihe 1 |
+|---|---|---|---|---|
+| 2280 | – | 0,1° | – | – |
+| 2200 | – | 11,0° | – | 10,3° |
+| 2100 | 20,2° | 24,5° | 4,3° | 10,1° |
+| 2000 | 33,3° | 38,1° | 4,8° | 9,7° |
+| 1900 | 45,4° | 50,5° | 5,1° | 8,8° |
+| 1800 | 58,5° | 63,6° | 5,1° | 8,2° |
+| 1700 | 70,7° | 76,5° | 5,8° | 7,7° |
+| 1600 | 83,9° | 88,9° | 4,9° | 6,4° |
+| 1500 | 95,5° | 100,9° | 5,5° | 7,4° |
+| 1400 | 107,3° | 112,8° | 5,5° | 6,8° |
+| 1300 | 119,4° | 124,5° | 5,1° | 6,6° |
+| 1200 | 132,0° | 138,4° | 6,4° | 6,2° |
+| 1100 | 146,6° | 151,4° | 4,8° | 4,9° |
+| 1060 | 152,7° | 157,0° | 4,3° | 5,0° |
+| 1020 | 158,6° | 162,3° | 3,8° | 3,4° |
+| 980  | 164,4° | – | – | – |
+
+- Spiel im Mittel **5,0°** (Reihe 1: 7,0°), gleichmäßig über den Weg → Ausgleich per Fahrtrichtung in der Firmware.
+- „Ganz zu“ bei **2280 µs: 0,1°**, ohne Zurückfedern. Magnet AGC 21–25.
+
+**Schließtest (18:41):** je 3× von 1020 µs (158,5–158,6°) und von 1600 µs (83,9–84,3°) direkt auf 2280 µs:
+**6/6 Mal 0,1°**, kein Zurückfedern, kein Zahnsprung. Offene Stellungen aus gleicher Richtung auf 0,5° wiederholbar.
+Fahrt ganz auf → ganz zu ca. 0,8 s (passt in den 1-s-Puls). **Entscheidung: Riemen behalten**, kein Direktantrieb.
+
+**Abgeleitete Firmware-Werte (0.3.6-luftbox):**
+
+| ‰ | Winkel | raw ab Nullpunkt | Puls öffnend | Puls schließend |
+|---|---|---|---|---|
+| 0 | 0° | 0 | 2280 µs | 2280 µs |
+| 500 | 89,5° | 1018 | 1552 µs | 1595 µs |
+| 1000 | 158,2° | 1800 | 1022 µs | 1051 µs |
+
+Grenzen 1000–2280 µs, Nachstellen mit 8 µs/°, Riemensprung-Erkennung ab 12° Abweichung.
+Noch offen: flashen und Kontrollfahrt über alle Voreinstellungen.

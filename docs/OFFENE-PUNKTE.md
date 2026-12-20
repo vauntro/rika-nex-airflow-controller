@@ -45,11 +45,12 @@ gepuffert werden).
 - Servo gekoppelt. AIR_US_AT_0 = 2360 µs (ganz zu, 27.10.). AIR_US_AT_1000 = 860 µs (ganz auf, bestätigt 28.10.). AS5600-Nullpunkt neu gesetzt und Linearität geprüft (21.11.): Kennlinie linear, Hysterese siehe oben.
 - ~~Klappen prüfen: Liegt der Übergang Primär/Sekundär wirklich bei 500 ‰?~~ Geklärt 20.12.: Übergang bei 89,4°,
   Primär ganz offen bei 158,2°, danach 24° Leerweg (`KALIBRIERUNG.md`, Neukalibrierung im Lab).
-- **Firmware: Zwei-Abschnitt-Skala** (Entscheidung Nico 20.12.): 0–500 ‰ = 0–89,5°, 500–1000 ‰ = 89,5–158,2°,
-  Leerweg 158–182° = 1000 ‰ statt „außerhalb Bereich“. Servo-Endwerte und Pulskennlinie nach der neuen Messreihe eintragen.
-- **Servohalter federt** unter Riemenzug (20.12.): Spiel 3–10° und Zurückfedern bei „ganz zu“. Fixierung im „U“,
-  Langlöcher verlängern, Riemen spannen (ca. 2–3 mm eindrückbar), dann Messreihe wiederholen. Falls danach noch
-  > ca. 3° Spiel: Direktantrieb vorne auf der Welle mit spielfreier Kupplung prüfen.
+- **Firmware 0.3.6-luftbox flashen und Kontrollfahrt** über alle Voreinstellungen (Zwei-Abschnitt-Skala, Pulse je
+  Fahrtrichtung, Grenze 2280 µs, Riemensprung-Erkennung). Bis dahin „Anfeuern“, „Glut halten“ und den Regler nicht
+  benutzen: 0.3.5 fährt noch 2360/860 µs.
+- **Servohalter dauerhaft fixieren:** Im Lab hält ein Kunststoff-Kabelbinder den Halter gegen das Vorfedern (20.12.).
+  Für den Ofen hitzefest lösen (Edelstahlband/Schelle oder verschraubtes Distanzstück im „U“), Riemen etwas straffer
+  (lose Seite ca. 5 mm). Danach zwei Stellungen nachmessen, die Pulswerte hängen von der Spannung ab.
 - **Test (E21):** Hält der Riemenantrieb die Stellung mit stromlosem Servo, oder drücken die Klappen ihn zurück?
   Kalt bestätigt (21.11.): 180 s auf 500 ‰, Winkel 95,2–95,3°, keine Drift. Offen: dasselbe mit warmem Ofen. Falls er wegdriftet: Nachstellen bei Abweichung oder Servo doch halten lassen (dann Akku neu rechnen).
 - Echten Verbrauch messen (Board + Servo, Phase 3) und die Akku-Abschätzung prüfen.

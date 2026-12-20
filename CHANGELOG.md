@@ -11,8 +11,17 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 - **Neue Skala beschlossen** (Nico): zwei Abschnitte, 0–500 ‰ = 0–89,5°, 500–1000 ‰ = 89,5–158,2°; Leerweg = 1000 ‰.
   Noch nicht in der Firmware.
 - Erste Servo-Messreihe mit Riemen: 7,8–8,2 µs/°, aber **3–10° Spiel** auf/ab und Zurückfedern bei „ganz zu“.
-  Ursache: lockerer Riemen und federnder Servohalter. Halter wird versteift, Riemen gespannt, Messreihe folgt.
-  Details in `docs/KALIBRIERUNG.md`.
+  Ursache: lockerer Riemen und federnder Servohalter; beim Zudrücken (2330/2360 µs) bzw. Nachspannen sprang der Riemen
+  einen Zahn (18°), korrigiert.
+- Halter im Lab mit Kabelbinder fixiert, Riemen gespannt: Spiel im Mittel **5,0°**, „ganz zu“ bei **2280 µs** sicher
+  (Schließtest 6/6 × 0,1°). Riemenantrieb bleibt, kein Direktantrieb. Details in `docs/KALIBRIERUNG.md`.
+
+### Firmware
+- **0.3.6-luftbox** (noch nicht geflasht): Skala in zwei Abschnitten (500 ‰ = 89,5°, 1000 ‰ = 158,2°, Leerweg bis
+  182,3° = 1000 ‰), Servo-Pulse je Fahrtrichtung (öffnend 2280/1552/1022 µs, schließend 2280/1595/1051 µs), harte
+  Grenzen 1000–2280 µs, Nachstellen nach Winkel (8 µs/°), **Riemensprung-Erkennung** (> 12° Abweichung → Status
+  „Störung: Riemen übergesprungen?“, Ereignis `luft:riemensprung`). Nullpunkt-Vorgabe 3198.
+  `LIESMICH.md` und `VERKABELUNG-D1-MINI.md` angepasst.
 
 ### Firmware
 - **0.3.5-luftbox:** MAX6675-Takt (SCK) am D1 Mini auf **D0/GPIO16** statt D5, passend zur fertigen Platine.
