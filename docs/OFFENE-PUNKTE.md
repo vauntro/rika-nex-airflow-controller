@@ -68,8 +68,10 @@ gepuffert werden).
 
 ## Platine D1 Mini (Inbetriebnahme 20.12.2026)
 
-- AS5600 ersetzen (nach Verpolung defekt vermutet), danach „Nullpunkt setzen“ und Endpunkte prüfen.
-- PCA9685 noch nicht per I²C bestätigt (nur seriell sichtbar); nach AS5600-Tausch seriell prüfen.
+- AS5600 ausrichten: AGC steht auf 128 (Maximum), Ziel etwa 20–60. Danach bei ganz geschlossener Box
+  „Nullpunkt setzen“ und Endpunkte prüfen. Erst dann den Servo wieder fahren.
+- PCA9685 noch nicht bestätigt (wird nur seriell gemeldet); beim nächsten USB-Anschluss prüfen.
+- Ursache des SDA/SCL-Kurzschlusses gegen GND auf der Platine für die nächste Revision festhalten.
 - Nächste Platinen-Revision: SCK auf D5 legen oder D0 so dokumentieren; Netzerkennung (Teiler 10k/20k an D5) bestücken.
 - AS5600-Stecker verpolungssicher machen (JST-XH statt Dupont).
 

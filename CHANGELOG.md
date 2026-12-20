@@ -13,8 +13,11 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 ### Hardware
 - **Inbetriebnahme Platine D1 Mini:** Verpolter AS5600 hat den Spannungsregler des ersten D1 Mini zerstört
   (3V3-Pin 4,2 V an USB). Neuer D1 Mini: 3,21 V, mit 0.3.4 per USB geflasht, WLAN/MQTT ok.
-- AS5600 nach der Verpolung vermutlich defekt: angesteckt keine I²C-Antwort und Neustarts/Hänger des D1,
-  abgesteckt stabil. Wird ersetzt. Der Nullpunkt muss danach neu gesetzt werden (EEPROM des neuen D1 ist leer).
+- AS5600 antwortete zunächst nicht (auch ein zweiter Chip nicht), angesteckt gab es Neustarts/Hänger des D1.
+  Ursache: SDA und SCL hatten Durchgang zu GND (Kurzschluss in Verdrahtung/Platine, von Nico behoben). Danach
+  antwortet der AS5600: Magnet ok, Feldstärke 2006–2009, **AGC 128 = Maximum** (21.11.: 29), Sensor muss näher
+  bzw. mittiger an den Magneten. Danach „Nullpunkt setzen“ (EEPROM des neuen D1 ist leer).
+- Abschluss-Check 0.3.5 (20.12., 18:06): alle Werte kommen an, Temperatur ok, stabil, keine Aussetzer.
 - `VERKABELUNG-D1-MINI.md`: SCK = D0, Netzerkennung nicht bestückt (vorgesehen D5).
 
 ## 2026-11-21
