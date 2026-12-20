@@ -4,6 +4,16 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 
 ## 2026-12-20
 
+### Kalibrierung (Lab, 20.12.)
+- **AS5600 neu auf die echte Klappe bezogen** (Riemen ab, Welle von Hand): Nullpunkt „ganz zu“ **raw 3198** im EEPROM.
+  Sekundär öffnet ab 0,3°, Übergang Sekundär/Primär bei **89,4°** (ohne Spiel), Primär ganz offen bei **158,2°**,
+  danach ca. 24° Leerweg bis zum Anschlag 182,2°. Der Übergang liegt also bei ca. 500 ‰ (offener Punkt geklärt).
+- **Neue Skala beschlossen** (Nico): zwei Abschnitte, 0–500 ‰ = 0–89,5°, 500–1000 ‰ = 89,5–158,2°; Leerweg = 1000 ‰.
+  Noch nicht in der Firmware.
+- Erste Servo-Messreihe mit Riemen: 7,8–8,2 µs/°, aber **3–10° Spiel** auf/ab und Zurückfedern bei „ganz zu“.
+  Ursache: lockerer Riemen und federnder Servohalter. Halter wird versteift, Riemen gespannt, Messreihe folgt.
+  Details in `docs/KALIBRIERUNG.md`.
+
 ### Firmware
 - **0.3.5-luftbox:** MAX6675-Takt (SCK) am D1 Mini auf **D0/GPIO16** statt D5, passend zur fertigen Platine.
   Dort ist SCK auf D0 geführt; mit D5 kam kein Takt an und die Temperatur stand fest auf 0,0 °C (Durchgang

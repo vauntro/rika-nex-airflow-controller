@@ -43,7 +43,13 @@ gepuffert werden).
   Einschraubtiefe.
 - Axialspiel der Luftbox-Welle: Scheiben M10 (≈ 3,6 mm) + Riemenrad als Anschlag.
 - Servo gekoppelt. AIR_US_AT_0 = 2360 µs (ganz zu, 27.10.). AIR_US_AT_1000 = 860 µs (ganz auf, bestätigt 28.10.). AS5600-Nullpunkt neu gesetzt und Linearität geprüft (21.11.): Kennlinie linear, Hysterese siehe oben.
-- Klappen prüfen: Liegt der Übergang Primär/Sekundär wirklich bei 500 ‰?
+- ~~Klappen prüfen: Liegt der Übergang Primär/Sekundär wirklich bei 500 ‰?~~ Geklärt 20.12.: Übergang bei 89,4°,
+  Primär ganz offen bei 158,2°, danach 24° Leerweg (`KALIBRIERUNG.md`, Neukalibrierung im Lab).
+- **Firmware: Zwei-Abschnitt-Skala** (Entscheidung Nico 20.12.): 0–500 ‰ = 0–89,5°, 500–1000 ‰ = 89,5–158,2°,
+  Leerweg 158–182° = 1000 ‰ statt „außerhalb Bereich“. Servo-Endwerte und Pulskennlinie nach der neuen Messreihe eintragen.
+- **Servohalter federt** unter Riemenzug (20.12.): Spiel 3–10° und Zurückfedern bei „ganz zu“. Fixierung im „U“,
+  Langlöcher verlängern, Riemen spannen (ca. 2–3 mm eindrückbar), dann Messreihe wiederholen. Falls danach noch
+  > ca. 3° Spiel: Direktantrieb vorne auf der Welle mit spielfreier Kupplung prüfen.
 - **Test (E21):** Hält der Riemenantrieb die Stellung mit stromlosem Servo, oder drücken die Klappen ihn zurück?
   Kalt bestätigt (21.11.): 180 s auf 500 ‰, Winkel 95,2–95,3°, keine Drift. Offen: dasselbe mit warmem Ofen. Falls er wegdriftet: Nachstellen bei Abweichung oder Servo doch halten lassen (dann Akku neu rechnen).
 - Echten Verbrauch messen (Board + Servo, Phase 3) und die Akku-Abschätzung prüfen.

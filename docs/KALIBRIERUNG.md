@@ -249,3 +249,78 @@ Wartezeit 7 s pro Schritt. Rohdaten liegen bei Nico unter `messungen/as5600-labo
 - Nach dem Flashen meldete der Sensor „außerhalb Bereich (−6,9°)“ bei raw 3229. Der gespeicherte Nullpunkt liegt also
   bei ca. raw 3308, nicht mehr bei 3241. Klären, ob „Nullpunkt setzen“ zwischendurch gedrückt wurde; Nullpunkt bei
   „Glut halten“ neu setzen.
+
+## Neukalibrierung im Lab (20.12.2026)
+
+Neuer D1 Mini und neuer AS5600 (alte Teile nach Verpolung defekt), Firmware 0.3.5-luftbox, EEPROM anfangs leer.
+Ziel: AS5600, Servo-Puls und echte Klappenstellung in Übereinstimmung bringen. Reihenfolge: erst die echte Klappe als
+Referenz (Teil A, Riemen ab, Welle von Hand), dann den Servo dagegen (Teil B, mit Riemen). Messung per MQTT vom
+Windows-PC im Lab, Rohdaten bei Nico unter `messungen/kalibrierung-2026-12-20-*`.
+
+### Teil A: AS5600 ↔ echte Klappe (Riemen ab, Welle von Hand, axial nach hinten gedrückt)
+
+**Neuer Nullpunkt „ganz zu“: raw 3198** (Ereignis `luft:nullpunkt:3198`, 18:32:50). Wiederholung: wieder exakt 3198.
+
+| Punkt | Winkel ab „ganz zu“ | raw | AGC | Feldstärke |
+|---|---|---|---|---|
+| Anschlag ganz zu | 0,0° | 3198 | 24–26 | 2067–2111 |
+| A: Sekundärklappe beginnt zu öffnen | 0,3° | 3201 | 24 | 2065 |
+| B = C: Sekundär ganz offen, Primär beginnt | 89,4° (zurück 89,6°) | 119 / 121 | 24 | 2121–2124 |
+| D: Primär gerade ganz offen / Stößel berührt die Klappe noch | 158,0 … 158,5° | 900–905 | 24–26 | 2083–2131 |
+| Anschlag ganz auf | 182,1 … 182,4° | 1174 / 1177 | 24 | 2098 |
+
+- **Kein Leerweg am Zu-Ende:** Die Sekundärklappe öffnet mit der kleinsten Bewegung. Jedes Grad, das der Servo vor
+  „ganz zu“ stehen bleibt, ist offene Sekundärluft.
+- **Übergang Sekundär/Primär ohne Pause und ohne Spiel** (Nico): Die Primärklappe beginnt genau dort, wo die
+  Sekundärklappe ganz offen ist. Auf/ab 89,4° / 89,6°. Damit ist der offene Punkt „liegt der Übergang bei 500 ‰?“ geklärt.
+- **Leerweg am Auf-Ende: ca. 24°** (158° → 182°). Dort berührt der Stößel die Klappe nicht mehr, die Klappe liegt fest
+  ganz offen (Nico). Weiterdrehen ändert die Luft nicht. Das erklärt die 177° bzw. 182° der früheren Messungen.
+- Axialspiel bei „ganz zu“: 0,6–1,0° (22.10.: 2,8°). AGC hinten 24–26, vorn 48–50 – die AGC zeigt die Axiallage an.
+- Ohne Riemen ändert sich der Magnetabstand über den Weg kaum (AGC 24–26 überall).
+
+**Neue Skala (Entscheidung Nico, 20.12.): zwei Abschnitte, 500 ‰ = echter Übergang.**
+
+| ‰ | Winkel | raw ab Nullpunkt | Bedeutung |
+|---|---|---|---|
+| 0 | 0° | 0 | ganz zu |
+| 500 | 89,5° | 1018 | Sekundär ganz offen, Primär beginnt |
+| 1000 | 158,2° | 1800 | Primär gerade ganz offen |
+
+Bereich 158–182° (Leerweg) gilt als 1000 ‰, nicht als Störung. Noch nicht in der Firmware.
+
+### Teil B: Servo ↔ AS5600, erste Messreihe mit Riemen (18:02–18:08)
+
+Servo ohne Riemen auf 2300 µs gestellt, Welle auf „ganz zu“, Riemen aufgelegt. Mit Riemen bei „ganz zu“ weiter
+raw 3198, AGC 26 – der Riemen verschiebt den Nullpunkt nicht.
+
+| Puls µs | öffnend | schließend | Unterschied |
+|---|---|---|---|
+| 2300 | 0,0° | 1,6° | 1,6° |
+| 2200 | 6,1° | 16,4° | 10,3° |
+| 2100 | 19,0° | 29,1° | 10,1° |
+| 2000 | 32,6° | 42,3° | 9,7° |
+| 1900 | 45,4° | 54,1° | 8,8° |
+| 1800 | 58,5° | 66,6° | 8,2° |
+| 1700 | 71,1° | 78,8° | 7,7° |
+| 1600 | 84,6° | 91,0° | 6,4° |
+| 1500 | 95,7° | 103,1° | 7,4° |
+| 1400 | 107,8° | 114,5° | 6,8° |
+| 1300 | 119,5° | 126,1° | 6,6° |
+| 1200 | 133,0° | 139,2° | 6,2° |
+| 1100 | 147,1° | 152,1° | 4,9° |
+| 1060 | 152,7° | 157,7° | 5,0° |
+| 1020 | 158,7° | 162,2° | 3,4° |
+| 980  | 164,5° | – | – |
+
+- Steigung 7,8 µs/° öffnend, 8,2 µs/° schließend. Magnet mit Riemen überall AGC 22–26, Feldstärke 2056–2129
+  (im Stand gemessen) – Riemenzug verschiebt den Magneten nicht messbar.
+- **Spiel 3–10°** zwischen Auf- und Abwärtsfahrt, an der Luftbox selbst nur 0,2° → sitzt im Antrieb.
+- **Zudrücken hilft nicht:** 2330 µs → kurz 0,1°, nach 0,6 s (Servo kraftlos) wieder 4,7–4,9°; 2360 µs → 2,9°.
+  Kein Zahn gesprungen (2300 µs danach wieder ca. 1,6°).
+- **Ursache:** Riemen zu locker (5–10 mm eindrückbar) und vor allem der **Servohalter federt** unter Riemenzug nach vorn
+  (Nico, 18:16): Die 63 mm lange Servoplatte aus 2-mm-Alu hängt an einer Biegekante, das Riemenrad sitzt davor.
+  0,5 mm Nachgeben ≈ 4,5° an der Welle je Richtung. Beim Zudrücken speichert der Halter Kraft und gibt sie zurück.
+- Maßnahme (Nico): Fixierung im „U“ des Servohalters, Langlöcher zum Spannen ca. 3 mm länger, Riemen auf ca. 2–3 mm
+  Eindrücktiefe spannen. Danach Messreihe wiederholen, nicht über 2300 µs hinaus drücken.
+- Alternative, falls danach noch deutlich mehr als ca. 3° Spiel: Direktantrieb vorne auf der Welle (spielfreie
+  Kupplung), AS5600 bleibt hinten. Pulswerte dieser Reihe gelten nach dem Umbau nicht mehr, die Klappenwinkel aus Teil A schon.
