@@ -5,7 +5,7 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 ## 2026-12-20
 
 ### Firmware
-- **0.4.0-luftbox: Türautomatik** (noch nicht geflasht). Tür auf → Luftbox sofort auf „Anfeuern“ (1000 ‰);
+- **0.4.0-luftbox: Türautomatik** (geflasht 20.12., 22:54, per OTA bei geschlossener Tür; danach Version, Magnet und Nullpunkt ok, keine Bewegung; Funktionstest offen). Tür auf → Luftbox sofort auf „Anfeuern“ (1000 ‰);
   nach dem Schließen Haltezeit (Start 10 min, in HA 0–60 min einstellbar), dann zurück zur Stellung vor dem Öffnen,
   aus „Glut halten“ auf „Abbrand stark“ (Entscheidung Nico 20.12.). Auswahl bei offener Tür wird vorgemerkt,
   Auswahl in der Haltezeit beendet sie. Türkontakt alle 20 ms abgefragt und 80 ms entprellt (vorher alle 2 s);

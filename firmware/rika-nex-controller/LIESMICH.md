@@ -1,7 +1,6 @@
 # RIKA NEX – Firmware (Logger + Luftbox)
 
-Stand 0.4.0-luftbox (Türautomatik, noch nicht geflasht). Auf dem D1 Mini im Lab läuft 0.3.7-luftbox
-(Voreinstellungen fein kalibriert, geflasht 20.12.2026).
+Stand 0.4.0-luftbox (Türautomatik, geflasht 20.12.2026 auf den D1 Mini im Lab, Funktionstest offen).
 Misst Brennraumtemperatur, Tür, Netz/Akku und stellt die Luftbox über den Servo;
 der AS5600 kontrolliert die Ist-Stellung. Noch **keine automatische Regelung** –
 die Stellung kommt aus Home Assistant. Einzige Automatik ist die **Türautomatik** (ab 0.4.0, s. u.).

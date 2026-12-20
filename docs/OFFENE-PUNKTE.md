@@ -66,7 +66,9 @@ gepuffert werden).
 
 ## Türautomatik (Firmware 0.4.0-luftbox)
 
-- Flashen (nur nach Freigabe Nico) und im Lab testen: Tür auf → ganz auf; Tür zu → nach der Haltezeit zurück
+- Geflasht 20.12. (22:54, Tür zu, keine Bewegung). Vorher meldete der Kontakt bis ca. 22:50 „offen“, unter 0.3.5
+  zeitweise im Sekundentakt wechselnd: D7-Stecker auf Wackelkontakt prüfen, sonst öffnet die Automatik die Luft.
+- Im Lab testen: Tür auf → ganz auf; Tür zu → nach der Haltezeit zurück
   (zum Testen Haltezeit auf 1 min); aus „Glut halten“ → Abbrand stark; Auswahl bei offener Tür wird vorgemerkt;
   Auswahl in der Haltezeit fährt sofort; Türautomatik aus; Start mit offener Tür; Kontakt abziehen = offen.
 - Prüfen, ob der Original-Türkontakt prellt bzw. ob 80 ms Entprellzeit passen.
