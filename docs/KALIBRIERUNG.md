@@ -406,3 +406,21 @@ der den Zielwinkel auf ±0,5° trifft (immer neu aus derselben Richtung angefahr
   schon ab 1° Abweichung, kleinster Korrekturschritt 5 µs (eine PCA9685-Stufe).
 - Im Vorlauf wurden als Startstellung auch 880 und 998 µs gefahren (unter der neuen Grenze 1000 µs, über dem Anschlag), unauffällig.
 - Rohdaten bei Nico: `messungen/presets-2026-12-20-*`.
+
+### Kontrollfahrt 0.3.7-luftbox (20.12.2026, 22:25–22:26)
+
+Geflasht 22:20 per OTA (Board nach ca. 2,5 min wieder online), Nullpunkt erhalten (raw 3199 = 0,1°).
+
+| Stellung | öffnend ↑ | schließend ↓ |
+|---|---|---|
+| Glut halten | 0,1° | 0,1° |
+| Abbrand leicht (29,5°) | 29,9° (+0,4°) | 30,0° (+0,5°) |
+| Abbrand mittel (60,0°) | 60,2° (+0,2°) | 60,9° (+0,9°) |
+| Abbrand stark (89,5°) | 89,0° (−0,5°) | 89,6° (+0,1°) |
+| 750 ‰ (123,9°) | 123,5° (−0,4°) | 123,5° (−0,4°) |
+| Anfeuern | 160,1° (gewollt, im Leerweg) | – |
+
+- Alle Stellungen mit einer Fahrt, kein Nachstellen, kein Riemensprung, Magnet ok (AGC 21–23).
+- Voreinstellungen auf ≤ 0,5° genau, einzige Ausnahme Abbrand mittel schließend +0,9° (Feinkalibrierung: 59,8–60,0°).
+  Falls das wiederholt auftritt: Puls 1819 µs um ca. 5–8 µs erhöhen.
+- Rohdaten bei Nico: `messungen/kontrollfahrt-2026-12-20-v037-*`.

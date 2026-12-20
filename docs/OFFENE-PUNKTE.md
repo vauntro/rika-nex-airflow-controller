@@ -46,7 +46,7 @@ gepuffert werden).
 - ~~Klappen prüfen: Liegt der Übergang Primär/Sekundär wirklich bei 500 ‰?~~ Geklärt 20.12.: Übergang bei 89,4°,
   Primär ganz offen bei 158,2°, danach 24° Leerweg (`KALIBRIERUNG.md`, Neukalibrierung im Lab).
 - ~~Firmware 0.3.6-luftbox flashen und Kontrollfahrt~~ erledigt 20.12.: alle Voreinstellungen ±6 ‰, Glut halten 0,1°.
-  Optional: Stützpunkt bei 750 ‰ ergänzen (dort systematisch ca. −20 ‰).
+  0.3.7 (Voreinstellungen je Richtung kalibriert) geflasht, alle Stellungen ≤ 0,5° (mittel schließend +0,9°, beobachten).
 - **Servohalter dauerhaft fixieren:** Im Lab hält ein Kunststoff-Kabelbinder den Halter gegen das Vorfedern (20.12.).
   Für den Ofen hitzefest lösen (Edelstahlband/Schelle oder verschraubtes Distanzstück im „U“), Riemen etwas straffer
   (lose Seite ca. 5 mm). Danach zwei Stellungen nachmessen, die Pulswerte hängen von der Spannung ab.
