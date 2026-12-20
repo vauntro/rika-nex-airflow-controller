@@ -8,7 +8,7 @@ gepuffert werden).
 - Regelung läuft vollständig autark auf dem Board; WLAN/MQTT/HA nur Anzeige und Bedienung.
 - Selbstständiger Wiederaufbau von WLAN/MQTT, danach Discovery + Zustände neu senden.
 - Messwerte während Ausfall puffern (z. B. 1–2 h im Minutenraster) und nachsenden.
-- AS5600 auch ohne MQTT-Verbindung lesen (bisher nur bei Verbindung).
+- ~~AS5600 auch ohne MQTT-Verbindung lesen (bisher nur bei Verbindung).~~ Ab 0.4.0 umgesetzt.
 - Nach Neustart: Ist-Stellung (AS5600) als Soll übernehmen, keine Bewegung; Ereignis
   „neustart“ mit Grund (Stromausfall/Reset).
 - Betriebsart/Regelphase im Flash speichern und nach Neustart fortsetzen.
@@ -63,6 +63,21 @@ gepuffert werden).
 - Firmware: IO26 (Servoversorgung) um jede Fahrt schalten, Lebenszeichen auf IO25, Taster/LED.
 - Watchdog-Firmware für den ATtiny85 schreiben.
 - Prüfen, ob die Module (PCA9685, AS5600) eigene I²C-Pull-ups haben (sonst R5/R6 bestücken).
+
+## Türautomatik (Firmware 0.4.0-luftbox)
+
+- Geflasht 20.12. (22:54, keine Bewegung). Im Lab ist der Original-Türschalter angeschlossen, aber nicht am Ofen
+  betätigt und meldet deshalb „offen“; für die Lab-Tests ist D7 gegen G gebrückt (= Tür zu). Brücke vor dem Einbau
+  entfernen. Unter 0.3.5 wechselte der Wert zeitweise im Sekundentakt: im Ofen nochmal auf sauberes Schalten prüfen.
+- Im Lab testen: Tür auf → ganz auf; Tür zu → nach der Haltezeit zurück
+  (zum Testen Haltezeit auf 1 min); aus „Glut halten“ → Abbrand stark; Auswahl bei offener Tür wird vorgemerkt;
+  Auswahl in der Haltezeit fährt sofort; Türautomatik aus; Start mit offener Tür; Kontakt abziehen = offen.
+- Prüfen, ob der Original-Türkontakt prellt bzw. ob 80 ms Entprellzeit passen.
+- Haltezeit (Start 10 min) am echten Feuer festlegen.
+- **Für die Abbrandregelung (Vorgabe Nico 20.12.):** Das Ende des Anfeuerns nach dem Nachlegen (Zeitpunkt, ab dem
+  die Luft wieder schließt) soll **temperaturabhängig** sein statt fester Zeit, z. B. Brennraumtemperatur steigt
+  über T_anbrand bzw. um x K über den Wert beim Türschließen, mit Mindest- und Höchstzeit als Rückfallebene.
+  Schwellen aus den Messabbränden.
 
 ## Später
 

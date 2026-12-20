@@ -30,6 +30,16 @@ unsigned long lastDiagPublish = 0;
 String lastSensorStatus;
 String lastStatus;
 
+// Türautomatik
+enum class DoorPhase { Idle, Open, Hold };  // Hold = Tür wieder zu, Haltezeit läuft
+DoorPhase doorPhase = DoorPhase::Idle;
+bool doorAuto = true;                 // in HA abschaltbar (EEPROM)
+int doorHoldMin = AIR_DOOR_HOLD_MIN_DEFAULT;
+bool doorIsOpen = false;              // letzter gemeldeter Türzustand
+int doorReturn = -1;                  // Stellung vor dem Öffnen in ‰, -1 = unbekannt
+unsigned long doorClosedAt = 0;
+String lastDoorStatus;
+
 struct Preset { const char* name; int permille; };
 const Preset kPresets[] = {AIR_PRESETS};
 const char* const kManual = "Manuell";
@@ -202,11 +212,25 @@ bool asRead(uint8_t reg, uint8_t* buf, uint8_t n) {
   return true;
 }
 
+// EEPROM: 0–1 Magic, 2–3 Nullpunkt raw, 4 Magic Türautomatik, 5 ein/aus, 6 Haltezeit in min
+#define EEPROM_DOOR_MAGIC 0xD7
+
 void loadZero() {
   EEPROM.begin(16);
   uint16_t magic = EEPROM.read(0) | (EEPROM.read(1) << 8);
   int raw = EEPROM.read(2) | (EEPROM.read(3) << 8);
   if (magic == EEPROM_MAGIC && raw >= 0 && raw < 4096) asRawClosed = raw;
+  if (EEPROM.read(4) == EEPROM_DOOR_MAGIC) {
+    doorAuto = EEPROM.read(5) != 0;
+    doorHoldMin = min((int)EEPROM.read(6), AIR_DOOR_HOLD_MIN_MAX);
+  }
+}
+
+void saveDoorSettings() {
+  EEPROM.write(4, EEPROM_DOOR_MAGIC);
+  EEPROM.write(5, doorAuto ? 1 : 0);
+  EEPROM.write(6, (uint8_t)doorHoldMin);
+  EEPROM.commit();
 }
 
 void saveZero(int raw) {
@@ -325,6 +349,69 @@ void checkPosition() {
   }
 }
 
+// --- Türautomatik -----------------------------------------------------------------
+// Ziel nach der Haltezeit: Stellung vor dem Öffnen. Unter der Sperre (= "Glut halten") wäre das nach dem
+// Nachlegen ganz zu, deshalb dann AIR_DOOR_RETURN_FROM_CLOSED. -1 = unbekannt, Luftbox bleibt auf Anfeuern.
+int doorTarget() {
+  if (doorReturn < 0) return -1;
+  return doorReturn < AIR_LOCK_PERMILLE ? AIR_DOOR_RETURN_FROM_CLOSED : doorReturn;
+}
+
+unsigned long doorHoldMs() { return (unsigned long)doorHoldMin * 60000UL; }
+
+void publishDoorStatus() {
+  String s;
+  if (!doorAuto) {
+    s = "aus";
+  } else if (doorPhase == DoorPhase::Idle) {
+    s = "bereit";
+  } else {
+    int t = doorTarget();
+    String ziel = t < 0 ? String("bleibt auf Anfeuern") : String("danach ") + presetName(t) + " (" + t + " ‰)";
+    if (doorPhase == DoorPhase::Open) {
+      s = "Tür offen · Anfeuern, " + ziel;
+    } else {
+      unsigned long left = doorHoldMs() - min(doorHoldMs(), millis() - doorClosedAt);
+      s = "Anbrennen · noch " + String((left + 59999UL) / 60000UL) + " min, " + ziel;
+    }
+  }
+  if (s == lastDoorStatus) return;
+  lastDoorStatus = s;
+  pub("tuer/automatik_status", s, true);
+}
+
+void doorFinish() {
+  doorPhase = DoorPhase::Idle;
+  int t = doorTarget();
+  if (t < 0) {
+    event("tuer:zurueck_unbekannt");
+  } else {
+    event("tuer:zurueck:" + String(t));
+    if (t != soll) moveTo(t, isPreset(t));
+  }
+  publishDoorStatus();
+}
+
+// Ein Befehl aus HA während der Türautomatik. true = verbraucht (nicht fahren).
+bool doorInterceptCommand(int permille, bool viaPreset) {
+  if (doorPhase == DoorPhase::Open) {
+    // Tür offen: Luft bleibt ganz auf, der Befehl wird zum Ziel nach der Haltezeit
+    doorReturn = viaPreset ? permille : max(permille, AIR_LOCK_PERMILLE);
+    event("tuer:vorgemerkt:" + String(doorReturn));
+    pub("luft/soll", String(soll), true);  // HA-Regler zurück auf die echte Stellung
+    pub("luft/preset", presetName(soll), true);
+    publishDoorStatus();
+    return true;
+  }
+  if (doorPhase == DoorPhase::Hold) {
+    // Tür zu, Haltezeit läuft: Handbefehl beendet sie
+    doorPhase = DoorPhase::Idle;
+    event("tuer:haltezeit_abgebrochen");
+    publishDoorStatus();
+  }
+  return false;
+}
+
 // --- Home Assistant ---------------------------------------------------------------
 void discoverSensor(const char* id, const char* name, const char* stateSuffix, const char* unit,
                     const char* icon, bool diagnostic = false) {
@@ -414,6 +501,30 @@ void announce() {
     d["entity_category"] = "config";
     publishDiscovery("number", "servo_puls", d);
   }
+  {
+    JsonDocument d;
+    d["name"] = "Türautomatik";
+    d["command_topic"] = topic("cmd/tuer_automatik");
+    d["state_topic"] = topic("tuer/automatik");
+    d["icon"] = "mdi:door-open";
+    d["entity_category"] = "config";
+    publishDiscovery("switch", "tuer_automatik", d);
+  }
+  {
+    JsonDocument d;
+    d["name"] = "Anfeuern nach Türschließen";
+    d["command_topic"] = topic("cmd/tuer_haltezeit");
+    d["state_topic"] = topic("tuer/haltezeit");
+    d["min"] = 0;
+    d["max"] = AIR_DOOR_HOLD_MIN_MAX;
+    d["step"] = 1;
+    d["mode"] = "box";
+    d["unit_of_measurement"] = "min";
+    d["icon"] = "mdi:timer-sand";
+    d["entity_category"] = "config";
+    publishDiscovery("number", "tuer_haltezeit", d);
+  }
+  discoverSensor("tuer_automatik_status", "Türautomatik Status", "tuer/automatik_status", nullptr, "mdi:door-open");
   // Zustände nach (Neu-)Verbindung erneut senden
   if (soll >= 0) {
     pub("luft/soll", String(soll), true);
@@ -421,19 +532,25 @@ void announce() {
   }
   lastSensorStatus = "";
   lastStatus = "";
+  lastDoorStatus = "";
   lastAsRawPublished = -1000;
+  pub("tuer/automatik", doorAuto ? "ON" : "OFF", true);
+  pub("tuer/haltezeit", String(doorHoldMin), true);
+  publishDoorStatus();
   setStatus(soll < 0 ? "bereit (nicht gestellt)" : "ok");
 }
 
 bool handleMessage(const String& t, const String& msg) {
   if (t == "cmd/luft_soll") {
-    if (msg.length()) moveTo((int)lroundf(msg.toFloat()), false);
+    if (!msg.length()) return true;
+    int p = constrain((int)lroundf(msg.toFloat()), 0, 1000);
+    if (!doorInterceptCommand(p, false)) moveTo(p, false);
     return true;
   }
   if (t == "cmd/luft_preset") {
     for (const Preset& p : kPresets) {
       if (msg == p.name) {
-        moveTo(p.permille, true);
+        if (!doorInterceptCommand(p.permille, true)) moveTo(p.permille, true);
         return true;
       }
     }
@@ -451,7 +568,39 @@ bool handleMessage(const String& t, const String& msg) {
     }
     return true;
   }
+  if (t == "cmd/tuer_automatik") {
+    bool on = msg == "ON";
+    if (on != doorAuto) {
+      doorAuto = on;
+      saveDoorSettings();
+      event(on ? "tuer:automatik_ein" : "tuer:automatik_aus");
+      if (!on) doorPhase = DoorPhase::Idle;  // Luftbox bleibt, wo sie ist
+    }
+    pub("tuer/automatik", doorAuto ? "ON" : "OFF", true);
+    publishDoorStatus();
+    if (on && doorIsOpen && doorPhase == DoorPhase::Idle) doorChanged(true);  // Tür steht gerade offen
+    return true;
+  }
+  if (t == "cmd/tuer_haltezeit") {
+    int m = constrain((int)lroundf(msg.toFloat()), 0, AIR_DOOR_HOLD_MIN_MAX);
+    if (m != doorHoldMin) {
+      doorHoldMin = m;
+      saveDoorSettings();
+    }
+    pub("tuer/haltezeit", String(doorHoldMin), true);
+    publishDoorStatus();
+    return true;
+  }
   if (t == "cmd/servo_puls") {
+    if (doorPhase == DoorPhase::Open) {
+      event("tuer:kalibrierung_gesperrt");  // bei offener Tür bleibt die Luft ganz auf
+      return true;
+    }
+    if (doorPhase == DoorPhase::Hold) {
+      doorPhase = DoorPhase::Idle;
+      event("tuer:haltezeit_abgebrochen");
+      publishDoorStatus();
+    }
     int us = constrain((int)lroundf(msg.toFloat()), 500, 2500);
     if (pulse(us)) {
       calibrationMove = true;
@@ -468,7 +617,8 @@ bool handleMessage(const String& t, const String& msg) {
 void loop() {
   unsigned long now = millis();
   if (pulseUntil && (long)(now - pulseUntil) >= 0) pulseOff();
-  if (mq && mq->connected() && now - lastAsRead >= AS_INTERVAL_MS) {
+  // AS5600 auch ohne MQTT lesen: Türautomatik und Nachstellen brauchen das Ist offline
+  if (now - lastAsRead >= AS_INTERVAL_MS) {
     lastAsRead = now;
     readAngle();
   }
@@ -476,6 +626,31 @@ void loop() {
     checkAt = 0;
     checkPosition();
   }
+  if (doorPhase == DoorPhase::Hold) {
+    if (now - doorClosedAt >= doorHoldMs()) doorFinish();
+    else publishDoorStatus();  // Restzeit, sendet nur bei Änderung
+  }
+}
+
+void doorChanged(bool open) {
+  doorIsOpen = open;
+  if (!doorAuto) return;
+  if (open) {
+    if (doorPhase == DoorPhase::Idle) {
+      // Stellung vor dem Öffnen merken (wiederholtes Öffnen während der Haltezeit behält sie)
+      if (soll < 0 && ist < 0) readAngle();
+      doorReturn = soll >= 0 ? soll : ist;
+    }
+    doorPhase = DoorPhase::Open;
+    event("tuer:anfeuern");
+    if (soll != AIR_DOOR_OPEN_PERMILLE || ist < 0 || ist < AIR_DOOR_OPEN_PERMILLE - AIR_CHECK_TOL_PERMILLE)
+      moveTo(AIR_DOOR_OPEN_PERMILLE, true);
+  } else if (doorPhase == DoorPhase::Open) {
+    doorPhase = DoorPhase::Hold;
+    doorClosedAt = millis();
+    event("tuer:anbrennen:" + String(doorHoldMin) + "min");
+  }
+  publishDoorStatus();
 }
 
 int sollPermille() { return soll; }

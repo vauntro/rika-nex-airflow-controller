@@ -113,7 +113,7 @@ Zustandsautomat, PID nur im Hauptabbrand. Stellbereich des PID: von der Mittelst
 | **Übergang** | Ende Anheizen | Rampe auf Mittelstellung | Temperatur stabil |
 | **Hauptabbrand (PID)** | Ende Übergang | PID zwischen Mittelstellung und Mindestöffnung | Stellgröße am oberen Anschlag und T fällt (Ausgasung vorbei) |
 | **Glut** | Ende Hauptabbrand | kleine feste Öffnung | Glut zu schwach (s. 5) oder Nachlegen |
-| **Nachlegen** | Tür auf, Taster/HA oder Temperatursprung | Anheizstellung bis das Holz angebrannt ist | wie Anheizen |
+| **Nachlegen** | Tür auf, Taster/HA oder Temperatursprung | Anheizstellung bis das Holz angebrannt ist (Ende temperaturabhängig, Vorgabe Nico 20.12.; Firmware 0.4.0 vorerst mit fester Haltezeit) | wie Anheizen |
 | **Störung** | Sensor-/Positionsfehler, Akku leer | Mittelstellung, Alarm an HA | Quittierung |
 | **Netzausfall (Akkubetrieb)** | Netzspannung weg während eines Zyklus | Regelung läuft normal weiter (E10), Meldung per MQTT soweit Router erreichbar | Netz zurück → normaler Betrieb; „Feuer aus“ → Schutzabschaltung; Akku kritisch → Notstellung |
 | **Schutzabschaltung** | Ausbrand während Netzausfall, oder Netzausfall bei kaltem Ofen | Mittelstellung anfahren, Servo stromlos, ESP32 in Deep-Sleep | Netzstrom wieder da → Neustart in „Aus“ |

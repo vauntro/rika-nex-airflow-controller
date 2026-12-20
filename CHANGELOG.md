@@ -4,6 +4,16 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 
 ## 2026-12-20
 
+### Firmware
+- **0.4.0-luftbox: Türautomatik** (geflasht 20.12., 22:54, per OTA bei geschlossener Tür; danach Version, Magnet und Nullpunkt ok, keine Bewegung; Funktionstest offen). Tür auf → Luftbox sofort auf „Anfeuern“ (1000 ‰);
+  nach dem Schließen Haltezeit (Start 10 min, in HA 0–60 min einstellbar), dann zurück zur Stellung vor dem Öffnen,
+  aus „Glut halten“ auf „Abbrand stark“ (Entscheidung Nico 20.12.). Auswahl bei offener Tür wird vorgemerkt,
+  Auswahl in der Haltezeit beendet sie. Türkontakt alle 20 ms abgefragt und 80 ms entprellt (vorher alle 2 s);
+  Start mit offener Tür löst die Automatik aus. Neue HA-Entitäten: Schalter Türautomatik, Zahl „Anfeuern nach
+  Türschließen“, Sensor „Türautomatik Status“; Einstellungen im EEPROM. AS5600 wird jetzt auch ohne MQTT gelesen.
+  Ereignisse `tuer:anfeuern`, `tuer:anbrennen:<min>min`, `tuer:zurueck:<‰>`, `tuer:vorgemerkt:<‰>`, ….
+  Vorgabe für die spätere Regelung: Ende des Anfeuerns temperaturabhängig (`docs/OFFENE-PUNKTE.md`).
+
 ### Kalibrierung (Lab, 20.12.)
 - **AS5600 neu auf die echte Klappe bezogen** (Riemen ab, Welle von Hand): Nullpunkt „ganz zu“ **raw 3198** im EEPROM.
   Sekundär öffnet ab 0,3°, Übergang Sekundär/Primär bei **89,4°** (ohne Spiel), Primär ganz offen bei **158,2°**,

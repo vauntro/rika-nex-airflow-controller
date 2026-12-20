@@ -22,6 +22,10 @@ void announce();
 bool handleMessage(const String& topicSuffix, const String& msg);
 void loop();
 
+// Türautomatik: bei jeder (entprellten) Änderung des Türkontakts und einmal nach dem Start aufrufen.
+// Tür auf -> Anfeuern; nach dem Schließen Haltezeit, dann zurück zur Stellung vor dem Öffnen.
+void doorChanged(bool open);
+
 // Für die serielle Statuszeile
 int sollPermille();  // -1 = seit dem Start nicht gestellt
 int istPermille();   // -1 = ungültig

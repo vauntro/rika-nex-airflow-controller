@@ -117,6 +117,18 @@
 // "Luftbox Zustand" nennt die Voreinstellung, wenn die Ist-Stellung so nah daran liegt
 #define AIR_PRESET_NEAR_PERMILLE 15
 
+// Türautomatik (ab 0.4.0): Tür auf -> sofort "Anfeuern" (ganz auf), damit Restgas nicht verpufft und
+// frisches Holz Luft bekommt (wie Rikatronic). Nach dem Schließen noch die Haltezeit ganz auf, dann
+// zurück zur Stellung vor dem Öffnen; war das "Glut halten" (ganz zu), stattdessen AIR_DOOR_RETURN_FROM_CLOSED.
+// Haltezeit und Ein/Aus sind in Home Assistant einstellbar und liegen im EEPROM.
+// Später (Regelung): Ende der Haltezeit temperaturabhängig statt fester Zeit (Vorgabe Nico 20.12.).
+#define DOOR_POLL_MS               20UL   // Türkontakt abfragen
+#define DOOR_DEBOUNCE_MS           80UL   // so lange muss der neue Zustand stabil anliegen
+#define AIR_DOOR_OPEN_PERMILLE     1000   // Stellung bei offener Tür ("Anfeuern")
+#define AIR_DOOR_HOLD_MIN_DEFAULT  10     // Haltezeit nach dem Schließen in min
+#define AIR_DOOR_HOLD_MIN_MAX      60
+#define AIR_DOOR_RETURN_FROM_CLOSED 500   // nach Nachlegen aus "Glut halten" nicht wieder zu: "Abbrand stark"
+
 #define AS5600_ADDR           0x36
 #define AS_RAW_CLOSED_DEFAULT 3198   // ganz zu (Lab 20.12.2026); "Nullpunkt setzen" überschreibt im EEPROM
 // Skala in zwei Abschnitten (Entscheidung Nico 20.12.2026), Weg ab "ganz zu" in raw (4096 = 360°):
@@ -141,4 +153,4 @@
 // MQTT
 #define DEVICE_ID    "rika_nex"
 #define TOPIC_PREFIX "rika_nex/"
-#define FW_VERSION   "0.3.7-luftbox"
+#define FW_VERSION   "0.4.0-luftbox"
