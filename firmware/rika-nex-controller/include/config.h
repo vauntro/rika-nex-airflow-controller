@@ -79,15 +79,14 @@
 #define PCA9685_ADDR     0x40
 #define SERVO_CHANNEL    1          // zweiter Kanal von links
 #define SERVO_MOVE_MS    1000UL     // Puls nur zum Anfahren, danach aus (Servo hält nicht)
-// Abbildung ‰ -> Servo-Puls, kalibriert im Lab 20.12.2026 (Riemen gespannt, Servohalter fixiert).
-// Drei Stützpunkte (0 / 500 / 1000 ‰), dazwischen linear. Wegen ca. 5° Spiel im Riemenantrieb
-// je Fahrtrichtung eigene Werte: öffnend (‰ steigt) bzw. schließend (‰ fällt).
-#define AIR_US_OPEN_0      2280
-#define AIR_US_OPEN_500    1552
-#define AIR_US_OPEN_1000   1022
-#define AIR_US_CLOSE_0     2280     // ganz zu: 6/6 Fahrten 0,1°, auch aus ganz auf (Schließtest 20.12.)
-#define AIR_US_CLOSE_500   1595
-#define AIR_US_CLOSE_1000  1051
+// Abbildung ‰ -> Servo-Puls. Stützpunkte = Voreinstellungen + 750 ‰, je Stützpunkt der im Lab
+// gemessene Puls (20.12.2026, Feinkalibrierung: aus gleicher Richtung auf ±0,2° wiederholbar).
+// Wegen ca. 3–4° Spiel im Riemenantrieb je Fahrtrichtung eigene Werte: öffnend (‰ steigt) bzw.
+// schließend (‰ fällt). Zwischen den Stützpunkten linear.
+#define AIR_PTS_PERMILLE  {0,    165,  335,  500,  750,  1000}
+#define AIR_PTS_US_OPEN   {2280, 2030, 1786, 1555, 1265, 1010}
+#define AIR_PTS_US_CLOSE  {2280, 2060, 1819, 1590, 1305, 1010}
+// 1000 ‰ mit 1010 µs ≈ 160° (im Leerweg, Primär sicher ganz offen); 0 ‰ mit 2280 µs = 0,1°.
 // Harte Grenzen des Pulses. Über 2280 µs drückt der Servo gegen die geschlossene Klappe,
 // der Halter federt zurück und der Riemen kann springen (20.12.: Zahnsprung nach 2330/2360 µs).
 #define AIR_US_LIMIT_CLOSED 2280
@@ -105,7 +104,8 @@
 // wird mit korrigiertem Puls nachgefahren, höchstens AIR_CORR_MAX-mal. 0 = aus.
 #define AIR_CORR_MAX              2
 #define AIR_CLOSED_TOL_PERMILLE   11   // bei Soll 0 ‰ ("Glut halten"): ca. 2°
-#define AIR_CORR_MIN_US           10   // kleinster Korrekturschritt (Totband/Getriebespiel)
+#define AIR_CORR_MIN_US           5    // kleinster Korrekturschritt (1 PCA9685-Stufe ≈ 4,9 µs ≈ 0,6°)
+#define AIR_PRESET_TOL_DEG        1.0f // Voreinstellungen: Nachstellen ab 1° Abweichung (Wunsch Nico 20.12.)
 // Riemensprung: ein Zahn am 20er-Rad = 18°. Weicht das Ist nach der Fahrt um mehr als diesen
 // Winkel vom Soll ab, wird nicht nachgestellt, sondern "Riemen übergesprungen?" gemeldet.
 #define AIR_BELT_JUMP_DEG         12.0f
@@ -141,4 +141,4 @@
 // MQTT
 #define DEVICE_ID    "rika_nex"
 #define TOPIC_PREFIX "rika_nex/"
-#define FW_VERSION   "0.3.6-luftbox"
+#define FW_VERSION   "0.3.7-luftbox"

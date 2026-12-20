@@ -386,3 +386,23 @@ Per OTA geflasht 20.12., 19:54 (Build auf NHFNNB01, RAM 39,6 %, Flash 32,9 %). N
   500 und 1000 ‰ nicht ganz linear. Abhilfe bei Bedarf: Stützpunkt bei 750 ‰ ergänzen.
 - 250 ‰: 16 ‰ (2,8°) Richtungsunterschied, im Rahmen.
 - Rohdaten bei Nico: `messungen/kontrollfahrt-2026-12-20-v036-*`.
+
+### Feinkalibrierung der Voreinstellungen (20.12.2026, 22:02–22:15)
+
+Wunsch Nico: Die festen Stellungen sollen sauber erreicht werden. Je Stellung und Fahrtrichtung den Puls gesucht,
+der den Zielwinkel auf ±0,5° trifft (immer neu aus derselben Richtung angefahren, je 2× bestätigt).
+
+| Stellung | Sollwinkel | öffnend: Puls → Winkel | schließend: Puls → Winkel | 0.3.6 |
+|---|---|---|---|---|
+| Anfeuern 1000 ‰ | ≥ 158° | 1010 µs → 160,1° | 1022 µs → 161,1° | 157,9° |
+| 750 ‰ | 123,9° | 1265 µs → 123,6° (3×) | 1305 µs → 123,5–123,7° | 121,0–121,4° |
+| Abbrand stark 500 ‰ | 89,5° | 1555 µs → 89,1° (3×) | 1590 µs → 89,2–89,3° | 89,0° |
+| Abbrand mittel 335 ‰ | 60,0° | 1786 µs → 60,0–60,3° | 1819 µs → 59,8–60,0° | 61,0° |
+| Abbrand leicht 165 ‰ | 29,5° | 2030 µs → 29,4–29,7° | 2060 µs → 29,4° (3×) | 30,5° |
+| Glut halten 0 ‰ | 0° | 2280 µs → 0,1° | 2280 µs → 0,1° | 0,1° |
+
+- Aus gleicher Richtung auf ±0,2° wiederholbar; zwischen Öffnen und Schließen 30–40 µs (3–4°).
+- → **0.3.7-luftbox:** diese Pulse als Stützpunkte je Richtung (dazwischen linear), Nachstellen bei Voreinstellungen
+  schon ab 1° Abweichung, kleinster Korrekturschritt 5 µs (eine PCA9685-Stufe).
+- Im Vorlauf wurden als Startstellung auch 880 und 998 µs gefahren (unter der neuen Grenze 1000 µs, über dem Anschlag), unauffällig.
+- Rohdaten bei Nico: `messungen/presets-2026-12-20-*`.

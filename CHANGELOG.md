@@ -17,6 +17,9 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
   (Schließtest 6/6 × 0,1°). Riemenantrieb bleibt, kein Direktantrieb. Details in `docs/KALIBRIERUNG.md`.
 
 ### Firmware
+- **0.3.7-luftbox** (noch nicht geflasht): Voreinstellungen einzeln kalibriert (Wunsch Nico). Pulse je Stellung und
+  Fahrtrichtung als Stützpunkte 0/165/335/500/750/1000 ‰ (öffnend 2280/2030/1786/1555/1265/1010 µs, schließend
+  2280/2060/1819/1590/1305/1010 µs), Nachstellen bei Voreinstellungen ab 1°, Korrekturschritt 5 µs.
 - **0.3.6-luftbox** (geflasht 20.12., Kontrollfahrt ok: Voreinstellungen ±6 ‰, 750 ‰ ca. −20 ‰): Skala in zwei Abschnitten (500 ‰ = 89,5°, 1000 ‰ = 158,2°, Leerweg bis
   182,3° = 1000 ‰), Servo-Pulse je Fahrtrichtung (öffnend 2280/1552/1022 µs, schließend 2280/1595/1051 µs), harte
   Grenzen 1000–2280 µs, Nachstellen nach Winkel (8 µs/°), **Riemensprung-Erkennung** (> 12° Abweichung → Status

@@ -38,7 +38,7 @@ I²C-Adressen: PCA9685 0x40, AS5600 0x36.
 | **Kanal 1** (zweite Stiftreihe von links) | Servostecker: Signal (orange/gelb) an PWM, rot an V+, braun/schwarz an GND |
 
 - Die Firmware gibt pro Fahrt 1 s Puls (plus bis zu 2 Nachstellfahrten), danach ist der Servo stromlos.
-- Endwerte ab 0.3.6: 2280 µs = ganz zu, ca. 1022–1051 µs = Primär ganz offen (`AIR_US_OPEN_*`, `AIR_US_CLOSE_*`).
+- Endwerte ab 0.3.6: 2280 µs = ganz zu, 1010 µs = Primär ganz offen (`AIR_PTS_*`).
 
 ## AS5600 (Sensorbrücke, 5-adriges Kabel)
 

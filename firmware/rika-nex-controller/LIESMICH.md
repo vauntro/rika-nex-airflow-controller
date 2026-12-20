@@ -1,6 +1,6 @@
 # RIKA NEX – Firmware (Logger + Luftbox)
 
-Stand 0.3.6-luftbox (Kalibrierung Lab 20.12.2026, geflasht 20.12.2026). Läuft auf dem Produktiv-D1-Mini (rika_nex.local).
+Stand 0.3.7-luftbox (Voreinstellungen fein kalibriert 20.12.2026, noch nicht geflasht; auf dem Board 0.3.6). Läuft auf dem Produktiv-D1-Mini (rika_nex.local).
 Misst Brennraumtemperatur, Tür, Netz/Akku und stellt die Luftbox über den Servo;
 der AS5600 kontrolliert die Ist-Stellung. Noch **keine automatische Regelung** –
 die Stellung kommt aus Home Assistant.
@@ -39,8 +39,9 @@ Dashboard zum Einfügen: `../../home-assistant/rika-nex-dashboard.yaml`.
 - Jede Fahrt: 1000 ms Puls, danach Puls aus (Servo hält nicht aktiv).
 - Skala (ab 0.3.6) in zwei Abschnitten: 0–500 ‰ = Sekundärklappe öffnet (0–89,5°), 500–1000 ‰ = Primärklappe
   öffnet (89,5–158,2°). Der Leerweg bis zum Anschlag (182,3°) zählt als 1000 ‰.
-- Pulse je Fahrtrichtung (ab 0.3.6), weil der Riemenantrieb ca. 5° Spiel hat: öffnend 2280/1552/1022 µs,
-  schließend 2280/1595/1051 µs für 0/500/1000 ‰, dazwischen linear. Harte Grenzen 1000–2280 µs.
+- Pulse je Fahrtrichtung, weil der Riemenantrieb 3–4° Spiel hat. Ab 0.3.7 je Voreinstellung gemessen (Stützpunkte
+  0/165/335/500/750/1000 ‰, öffnend 2280/2030/1786/1555/1265/1010 µs, schließend 2280/2060/1819/1590/1305/1010 µs),
+  dazwischen linear. Harte Grenzen 1000–2280 µs. Voreinstellungen werden ab 1° Abweichung nachgestellt.
 - Software-Sperre: Regler und spätere Regelung nicht unter 160 ‰ (alter Zwischenanschlag
   bei ca. 154 ‰); ganz zu nur über „Glut halten“.
 - Nachstellen (ab 0.3.3): Liegt das Ist 0,5 s nach der Fahrt mehr als 20 ‰ neben dem Soll (bei „Glut halten“
@@ -56,14 +57,17 @@ Dashboard zum Einfügen: `../../home-assistant/rika-nex-dashboard.yaml`.
 
 ## Kalibrierung
 
-Stützpunkte in `include/config.h` (`AIR_US_OPEN_*`, `AIR_US_CLOSE_*`, `AS_RAW_AT_500`, `AS_RAW_AT_1000`),
+Stützpunkte in `include/config.h` (`AIR_PTS_*`, `AS_RAW_AT_500`, `AS_RAW_AT_1000`),
 gemessen im Lab am 20.12.2026 mit gespanntem Riemen und fixiertem Servohalter:
 
 | ‰ | Winkel | Puls öffnend | Puls schließend | Bedeutung |
 |---|---|---|---|---|
 | 0 | 0° | 2280 µs | 2280 µs | ganz zu („Glut halten“) |
-| 500 | 89,5° | 1552 µs | 1595 µs | Sekundär ganz offen, Primär beginnt |
-| 1000 | 158,2° | 1022 µs | 1051 µs | Primär ganz offen („Anfeuern“) |
+| 165 | 29,5° | 2030 µs | 2060 µs | Abbrand leicht |
+| 335 | 60,0° | 1786 µs | 1819 µs | Abbrand mittel |
+| 500 | 89,5° | 1555 µs | 1590 µs | Abbrand stark, Übergang Sekundär/Primär |
+| 750 | 123,9° | 1265 µs | 1305 µs | Stützpunkt |
+| 1000 | 158,2° (gefahren ≈ 160°) | 1010 µs | 1010 µs | Anfeuern, Primär ganz offen |
 
 Nullpunkt „ganz zu“ raw 3198 (per „Nullpunkt setzen“ im EEPROM). Nicht über 2280 µs drücken: Dann federt der
 Halter zurück und der Riemen kann springen. Nach Änderungen an Riemenspannung oder Halter zwei Stellungen prüfen.

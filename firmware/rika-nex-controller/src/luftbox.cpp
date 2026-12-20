@@ -89,14 +89,28 @@ bool pulse(int us) {
 // --- Umrechnung ‰ <-> µs / raw (Skala in zwei Abschnitten) ---------------------------
 int clampUs(int us) { return constrain(us, AIR_US_LIMIT_OPEN, AIR_US_LIMIT_CLOSED); }
 
+const int kPtsPermille[] = AIR_PTS_PERMILLE;
+const int kPtsUsOpen[] = AIR_PTS_US_OPEN;
+const int kPtsUsClose[] = AIR_PTS_US_CLOSE;
+const int kPtsN = sizeof(kPtsPermille) / sizeof(kPtsPermille[0]);
+
 // opening = true: Ziel liegt offener als die aktuelle Stellung (‰ steigt)
 int permilleToUs(int p, bool opening) {
   p = constrain(p, 0, 1000);
-  int u0 = opening ? AIR_US_OPEN_0 : AIR_US_CLOSE_0;
-  int u5 = opening ? AIR_US_OPEN_500 : AIR_US_CLOSE_500;
-  int u10 = opening ? AIR_US_OPEN_1000 : AIR_US_CLOSE_1000;
-  float us = p <= 500 ? u0 + (u5 - u0) * p / 500.0f : u5 + (u10 - u5) * (p - 500) / 500.0f;
-  return clampUs((int)lroundf(us));
+  const int* us = opening ? kPtsUsOpen : kPtsUsClose;
+  for (int i = 1; i < kPtsN; i++) {
+    if (p <= kPtsPermille[i]) {
+      float t = float(p - kPtsPermille[i - 1]) / (kPtsPermille[i] - kPtsPermille[i - 1]);
+      return clampUs((int)lroundf(us[i - 1] + (us[i] - us[i - 1]) * t));
+    }
+  }
+  return clampUs(us[kPtsN - 1]);
+}
+
+bool isPreset(int permille) {
+  for (const Preset& p : kPresets)
+    if (p.permille == permille) return true;
+  return false;
 }
 
 // Soll in ‰ -> Weg in raw ab "ganz zu"
@@ -286,7 +300,9 @@ void checkPosition() {
     return;
   }
   int tol = soll == 0 ? AIR_CLOSED_TOL_PERMILLE : AIR_CHECK_TOL_PERMILLE;
-  if (abs(diff) > tol && correctionsLeft > 0 && lastUs > 0) {
+  // Voreinstellungen sollen sauber sitzen: dort schon ab AIR_PRESET_TOL_DEG nachstellen
+  bool needCorr = abs(diff) > tol || (isPreset(soll) && soll != 1000 && fabsf(diffDeg) > AIR_PRESET_TOL_DEG);
+  if (needCorr && correctionsLeft > 0 && lastUs > 0) {
     // Nachstellen: Puls um die gemessene Winkelabweichung korrigieren, innerhalb der harten Grenzen.
     // Bei Soll 0 ‰ bleibt der Puls an der Grenze, die Fahrt wird dann einfach wiederholt.
     correctionsLeft--;
