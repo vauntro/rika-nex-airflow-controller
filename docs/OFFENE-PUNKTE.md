@@ -66,8 +66,9 @@ gepuffert werden).
 
 ## Türautomatik (Firmware 0.4.0-luftbox)
 
-- Geflasht 20.12. (22:54, Tür zu, keine Bewegung). Vorher meldete der Kontakt bis ca. 22:50 „offen“, unter 0.3.5
-  zeitweise im Sekundentakt wechselnd: D7-Stecker auf Wackelkontakt prüfen, sonst öffnet die Automatik die Luft.
+- Geflasht 20.12. (22:54, keine Bewegung). Im Lab ist der Original-Türschalter angeschlossen, aber nicht am Ofen
+  betätigt und meldet deshalb „offen“; für die Lab-Tests ist D7 gegen G gebrückt (= Tür zu). Brücke vor dem Einbau
+  entfernen. Unter 0.3.5 wechselte der Wert zeitweise im Sekundentakt: im Ofen nochmal auf sauberes Schalten prüfen.
 - Im Lab testen: Tür auf → ganz auf; Tür zu → nach der Haltezeit zurück
   (zum Testen Haltezeit auf 1 min); aus „Glut halten“ → Abbrand stark; Auswahl bei offener Tür wird vorgemerkt;
   Auswahl in der Haltezeit fährt sofort; Türautomatik aus; Start mit offener Tür; Kontakt abziehen = offen.
