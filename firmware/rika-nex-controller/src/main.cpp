@@ -17,6 +17,7 @@
 #endif
 #include <Wire.h>
 
+#include "buzzer.h"
 #include "config.h"
 #include "luftbox.h"
 #include "secrets.h"
@@ -41,6 +42,8 @@ bool doorRaw = true;               // ungefilterter Pegel (true = offen)
 unsigned long doorRawSince = 0;    // seit wann doorRaw anliegt
 unsigned long lastPublish = 0;
 unsigned long lastMqttAttempt = 0;
+bool greeted = false;              // "Bereit" nur bei der ersten Verbindung nach dem Start
+int badReadings = 0;               // Fehlmessungen des Temperaturfühlers in Folge
 
 String topic(const char* suffix) { return String(TOPIC_PREFIX) + suffix; }
 
@@ -126,6 +129,7 @@ void announceToHomeAssistant() {
                           "homeassistant/sensor/rika_nex/wellenwinkel/config"})
     mqtt.publish(old, "", true);
   luftbox::announce();
+  buzzer::announce();
   {
     JsonDocument d;
     d["name"] = "Nachgelegt";
@@ -151,7 +155,10 @@ void onMqttMessage(char* rawTopic, byte* payload, unsigned int len) {
   msg.reserve(len);
   for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
 
-  if (t.startsWith(TOPIC_PREFIX) && luftbox::handleMessage(t.substring(strlen(TOPIC_PREFIX)), msg)) return;
+  if (t.startsWith(TOPIC_PREFIX)) {
+    String suffix = t.substring(strlen(TOPIC_PREFIX));
+    if (luftbox::handleMessage(suffix, msg) || buzzer::handleMessage(suffix, msg)) return;
+  }
   if (t == topic("cmd/ereignis")) {
     if (msg == "nachgelegt" || msg == "angeheizt") {
       mqtt.publish(topic("event").c_str(), msg.c_str());
@@ -169,6 +176,10 @@ void ensureMqtt() {
     mqtt.subscribe(topic("cmd/#").c_str());
     announceToHomeAssistant();
     mqtt.publish(topic("state").c_str(), "luftbox_hand", true);
+    if (!greeted) {
+      greeted = true;
+      buzzer::play(buzzer::Signal::Bereit);
+    }
   }
 }
 
@@ -177,6 +188,10 @@ void ensureMqtt() {
 // ---------------------------------------------------------------------------
 void sample() {
   lastReading = sensor->read();
+  // Alarm Temperaturfühler erst nach mehreren Fehlmessungen in Folge (einzelne Ausreißer ignorieren)
+  badReadings = lastReading.ok ? 0 : min(badReadings + 1, 1000);
+  if (badReadings >= FUEHLER_ALARM_READINGS) buzzer::raise(buzzer::Alarm::Fuehler);
+  else if (lastReading.ok) buzzer::clear(buzzer::Alarm::Fuehler);
   if (lastReading.ok) {
     tempFiltered = isnan(tempFiltered)
                        ? lastReading.celsius
@@ -267,6 +282,7 @@ void setup() {
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   luftbox::begin(mqtt, publishDiscovery, topic);
+  buzzer::begin(mqtt, publishDiscovery, topic);  // nach luftbox::begin (EEPROM)
 
   // Türzustand beim Start übernehmen. Steht die Tür offen (oder ist der Kontakt unterbrochen),
   // greift die Türautomatik sofort: sichere Seite, auch wenn sonst nach dem Start nichts fährt.
@@ -290,6 +306,7 @@ void loop() {
   ensureMqtt();
   mqtt.loop();
   luftbox::loop();
+  buzzer::loop();
 
   unsigned long now = millis();
   if (now - lastDoorPoll >= DOOR_POLL_MS) {

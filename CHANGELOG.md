@@ -5,6 +5,12 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 ## 2026-12-20
 
 ### Firmware
+- **0.4.1-luftbox: Buzzer für akustische Signale** (noch nicht geflasht). Passiver Buzzer aus einem PC-Gehäuse
+  (11,7 Ω) an **D5** über IRLZ44N und 33–47 Ω an 5 V. Fröhliche Signale (Bereit, Stellung erreicht, Gespeichert),
+  Hinweise (Tür auf, Zurückfahren) und Alarme (Riemen/Abweichung, Temperaturfühler, Servo-Treiber/AS5600), die sich
+  alle 30 s wiederholen, bis sie quittiert sind oder die Ursache weg ist. Neue HA-Entitäten: Sensor Alarm, Button
+  Alarm quittieren, Schalter Buzzer stumm (Alarme kommen trotzdem), Auswahl Buzzer Test. D5 war für die
+  Netzerkennung vorgesehen, die entfällt damit am D1 Mini. Signalvorschlag noch von Nico zu bestätigen.
 - **0.4.0-luftbox: Türautomatik** (geflasht 20.12., 22:54, per OTA bei geschlossener Tür; danach Version, Magnet und Nullpunkt ok, keine Bewegung; Funktionstest offen). Tür auf → Luftbox sofort auf „Anfeuern“ (1000 ‰);
   nach dem Schließen Haltezeit (Start 10 min, in HA 0–60 min einstellbar), dann zurück zur Stellung vor dem Öffnen,
   aus „Glut halten“ auf „Abbrand stark“ (Entscheidung Nico 20.12.). Auswahl bei offener Tür wird vorgemerkt,

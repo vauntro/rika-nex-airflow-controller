@@ -32,7 +32,9 @@
 // und wäre der Pin für eine spätere Netzerkennung (Teiler 10k/20k).
 #define PIN_SPI_SCK   16   // D0 (Platine)
 #define PIN_DOOR      13   // D7, frei solange MAX6675 genutzt wird
-#define PIN_MAINS_SENSE -1 // nicht bestückt; später D5/GPIO14
+#define PIN_MAINS_SENSE -1 // nicht bestückt (D5 ist ab 0.4.1 der Buzzer)
+// Passiver Buzzer (ab 0.4.1) über IRLZ44N: Gate 100–220 Ω an D5, 10k Gate->GND, Buzzer zwischen 5 V und Drain
+#define PIN_BUZZER    14   // D5
 #else
 #define PIN_SPI_SCK   14   // D5
 // MAX31856/MAX31865 belegen D7 (MOSI): Tür auf D0 mit externem 10k-Pull-up
@@ -40,6 +42,7 @@
 #define PIN_DOOR      16   // D0
 #define PIN_DOOR_EXTERNAL_PULLUP 1
 #define PIN_MAINS_SENSE -1
+#define PIN_BUZZER    -1   // D5 ist hier SCK, kein Pin frei
 #endif
 #define PIN_BATTERY   A0   // einziger ADC; D1 Mini hat 220k/100k-Teiler an Bord (max. 3,2 V)
 // Mit zusätzlichem 100k-Vorwiderstand an A0 sind 4,2 V = Vollausschlag
@@ -61,6 +64,7 @@
 #define PIN_SERVO_EN  26   // HIGH = Servoversorgung ein (Q1), E21
 #define PIN_BUTTON    32   // Taster nach GND
 #define PIN_LED       33   // Status-LED, HIGH = an
+#define PIN_BUZZER    -1   // noch nicht im Schaltplan (OFFENE-PUNKTE.md)
 #endif
 
 // Türkontakt: geschlossene Tür = geschlossener Kontakt nach GND.
@@ -145,6 +149,11 @@
 #define AS_DIAG_MS            5000UL // Rohwinkel, AGC, Feldstärke (Diagnose)
 #define EEPROM_MAGIC          0xA560 // gleiches Format wie das Servo-Testprogramm
 
+// Buzzer (ab 0.4.1): nicht quittierte Alarme wiederholen sich in diesem Abstand
+#define BUZZER_ALARM_REPEAT_MS   30000UL
+#define FUEHLER_ALARM_READINGS   3        // so viele Fehlmessungen in Folge (je 2 s) -> Alarm Temperaturfühler
+#define AS_ALARM_MS              3000UL   // so lange darf der AS5600 gestört sein -> Alarm Hardware
+
 // Takt
 #define SAMPLE_INTERVAL_MS   2000UL   // Messung
 #define PUBLISH_INTERVAL_MS  5000UL   // MQTT
@@ -153,4 +162,4 @@
 // MQTT
 #define DEVICE_ID    "rika_nex"
 #define TOPIC_PREFIX "rika_nex/"
-#define FW_VERSION   "0.4.0-luftbox"
+#define FW_VERSION   "0.4.1-luftbox"

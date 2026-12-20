@@ -22,6 +22,16 @@ gepuffert werden).
   (Abbrand → 500 ‰, Glut → letzte Stellung). Empfehlung: c), bis zur Regelung a).
   Nie automatisch „ganz zu“, solange Feuer im Ofen sein kann.
 
+## Buzzer (ab 0.4.1)
+
+- 0.4.1-luftbox flashen (nur nach Freigabe Nico) und alle Signale über „Buzzer Test“ probehören. Lautstärke über
+  den Reihenwiderstand (33–47 Ω) einstellen, Freilaufdiode nachrüsten, sobald vorhanden.
+- Signalzuordnung im Alltag prüfen: Ist das „Pling“ bei jeder Stellung zu häufig? Nachtruhe für fröhliche Töne gewünscht?
+- Im Lab ohne Thermoelement meldet der MAX6675 „Fühler offen“: dann kommt der Alarm Temperaturfühler, einmal
+  quittieren.
+- Später mit Regelung: Hinweis „Nachlegen empfohlen“ (Glutphase erreicht), Alarm Übertemperatur Brennraum.
+- ESP32/Schaltplan: Pin für den Buzzer festlegen (`PIN_BUZZER` dort noch −1), MOSFET + Freilaufdiode einzeichnen.
+
 ## Mechanik / Kalibrierung
 
 - ~~AS5600-Sensorbrücke bauen~~ erledigt: montiert, Magnet ok, Nullpunkt raw 3241 gesetzt (Labortest 21.11.2026,
