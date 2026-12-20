@@ -65,3 +65,13 @@ gepuffert werden).
 - Umstieg ESP32 + MAX31856, Gehäuse, Kabelführung.
 
 - Optional: sanfte Fahrrampe im Servo-Antrieb (ca. 1,5 s voller Weg, langsamer vor den Anschlägen), nur falls im Betrieb hartes Anschlagen auffällt. Stand 28.10.: nicht nötig, Fahrweg passt.
+
+## Platine D1 Mini (Inbetriebnahme 20.12.2026)
+
+- AS5600 ausgerichtet (AGC 42, 20.12.). Offen: bei ganz geschlossener Box
+  „Nullpunkt setzen“ und Endpunkte prüfen. Erst dann den Servo wieder fahren.
+- PCA9685 noch nicht bestätigt (wird nur seriell gemeldet); beim nächsten USB-Anschluss prüfen.
+- Ursache des SDA/SCL-Kurzschlusses gegen GND auf der Platine für die nächste Revision festhalten.
+- Nächste Platinen-Revision: SCK auf D5 legen oder D0 so dokumentieren; Netzerkennung (Teiler 10k/20k an D5) bestücken.
+- AS5600-Stecker verpolungssicher machen (JST-XH statt Dupont).
+

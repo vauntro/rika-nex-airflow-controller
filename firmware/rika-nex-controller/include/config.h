@@ -20,16 +20,21 @@
 #if defined(ESP8266)
 // Wemos D1 Mini (erste Tests). Gemieden: D3/GPIO0 und D4/GPIO2 (Bootmodus),
 // D8/GPIO15 nur als CS (muss beim Booten LOW sein, Modul-CS ist unkritisch).
-#define PIN_SPI_SCK   14   // D5
 #define PIN_SPI_MISO  12   // D6
 #define PIN_SPI_MOSI  13   // D7 (nur MAX31856/MAX31865, MAX6675 braucht es nicht)
 #define PIN_SPI_CS    15   // D8
 #define PIN_I2C_SDA    4   // D2
 #define PIN_I2C_SCL    5   // D1
 #if TEMP_SENSOR_TYPE == SENSOR_MAX6675
+// Platine D1 Mini (Dez. 2026): SCK des MAX6675 ist auf D0 geführt statt auf D5.
+// Software-SPI, daher geht GPIO16 als Takt. Die Netzerkennung ist auf der
+// Platine nicht bestückt und entfällt (meldet immer "netz"); D5 bleibt frei
+// und wäre der Pin für eine spätere Netzerkennung (Teiler 10k/20k).
+#define PIN_SPI_SCK   16   // D0 (Platine)
 #define PIN_DOOR      13   // D7, frei solange MAX6675 genutzt wird
-#define PIN_MAINS_SENSE 16 // D0, digital über Spannungsteiler
+#define PIN_MAINS_SENSE -1 // nicht bestückt; später D5/GPIO14
 #else
+#define PIN_SPI_SCK   14   // D5
 // MAX31856/MAX31865 belegen D7 (MOSI): Tür auf D0 mit externem 10k-Pull-up
 // nach 3,3 V (GPIO16 hat keinen internen Pull-up), Netzerkennung entfällt.
 #define PIN_DOOR      16   // D0
@@ -117,4 +122,4 @@
 // MQTT
 #define DEVICE_ID    "rika_nex"
 #define TOPIC_PREFIX "rika_nex/"
-#define FW_VERSION   "0.3.4-luftbox"
+#define FW_VERSION   "0.3.5-luftbox"

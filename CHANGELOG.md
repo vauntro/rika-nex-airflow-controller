@@ -2,6 +2,24 @@
 
 Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden hier festgehalten, neueste oben.
 
+## 2026-12-20
+
+### Firmware
+- **0.3.5-luftbox:** MAX6675-Takt (SCK) am D1 Mini auf **D0/GPIO16** statt D5, passend zur fertigen Platine.
+  Dort ist SCK auf D0 geführt; mit D5 kam kein Takt an und die Temperatur stand fest auf 0,0 °C (Durchgang
+  D5→SCK fehlte, D0→SCK vorhanden, gemessen Nico). Netzerkennung am D1 Mini abgeschaltet (`PIN_MAINS_SENSE -1`),
+  sie ist auf der Platine nicht bestückt; D5 bleibt dafür frei. ESP32 und MAX31856/31865 unverändert.
+
+### Hardware
+- **Inbetriebnahme Platine D1 Mini:** Verpolter AS5600 hat den Spannungsregler des ersten D1 Mini zerstört
+  (3V3-Pin 4,2 V an USB). Neuer D1 Mini: 3,21 V, mit 0.3.4 per USB geflasht, WLAN/MQTT ok.
+- AS5600 antwortete zunächst nicht (auch ein zweiter Chip nicht), angesteckt gab es Neustarts/Hänger des D1.
+  Ursache: SDA und SCL hatten Durchgang zu GND (Kurzschluss in Verdrahtung/Platine, von Nico behoben). Danach
+  antwortet der AS5600: Magnet ok, Feldstärke 2006–2009, **AGC 128 = Maximum** (21.11.: 29), Sensor muss näher
+  bzw. mittiger an den Magneten. Nach dem Ausrichten AGC 42 (Nico, 18:17). Danach „Nullpunkt setzen“ (EEPROM des neuen D1 ist leer).
+- Abschluss-Check 0.3.5 (20.12., 18:06): alle Werte kommen an, Temperatur ok, stabil, keine Aussetzer.
+- `VERKABELUNG-D1-MINI.md`: SCK = D0, Netzerkennung nicht bestückt (vorgesehen D5).
+
 ## 2026-11-21
 
 ### Doku

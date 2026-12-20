@@ -15,11 +15,11 @@ Alle Module laufen mit **3,3 V Logik**. Alle GND-Leitungen (Board, Module, Servo
 | 5V | – | Versorgung des Boards (USB oder 5 V) |
 | D1 | 5 | I²C SCL → AS5600 SCL, PCA9685 SCL |
 | D2 | 4 | I²C SDA → AS5600 SDA, PCA9685 SDA |
-| D5 | 14 | MAX6675 SCK |
+| D0 | 16 | MAX6675 SCK (Platine Dez. 2026, ab FW 0.3.5) |
 | D6 | 12 | MAX6675 SO |
 | D8 | 15 | MAX6675 CS (nur CS, nichts mit Pull-up) |
 | D7 | 13 | Türkontakt (interner Pull-up) |
-| D0 | 16 | Netzerkennung über Teiler 10k/20k |
+| D5 | 14 | frei, vorgesehen für Netzerkennung (Teiler 10k/20k), noch nicht bestückt |
 | A0 | ADC | Akkuspannung über 100 kΩ Vorwiderstand |
 | D3, D4 | 0, 2 | **frei lassen** (Bootmodus) |
 
@@ -59,7 +59,7 @@ Feldstärke ca. 2066 (gemessen 21.11.2026).
 |---|---|
 | VCC | 3V3 |
 | GND | G |
-| SCK | D5 |
+| SCK | D0 (bis FW 0.3.4: D5) |
 | SO | D6 |
 | CS | D8 |
 
@@ -73,8 +73,9 @@ Anschluss 1 an **D7**, Anschluss 2 an **G**. Tür zu = Kontakt geschlossen = LOW
 
 ## Netzerkennung und Akku
 
-- **Netzerkennung:** 5 V vom Netzteil (vor dem Lademodul) → 10 kΩ → **D0** → 20 kΩ → G. Netz da ≈ 3,3 V = HIGH.
-  Ohne Beschaltung meldet die Firmware „akku“; dann D0 mit 10 kΩ an 3V3 legen.
+- **Netzerkennung:** auf der Platine (Dez. 2026) nicht bestückt, in der Firmware ab 0.3.5 abgeschaltet
+  (`PIN_MAINS_SENSE -1`, meldet fest „netz“). Vorgesehen: 5 V vom Netzteil (vor dem Lademodul) → 10 kΩ → **D5**
+  → 20 kΩ → G, dann in `config.h` `PIN_MAINS_SENSE 14` setzen. D0 ist durch SCK belegt.
 - **Akkuspannung:** Akku + → 100 kΩ → **A0**. Mit dem Teiler auf dem Board sind 4,2 V Vollausschlag. Ohne Akku
   ist der Wert bedeutungslos (z. B. 0,04 V).
 
