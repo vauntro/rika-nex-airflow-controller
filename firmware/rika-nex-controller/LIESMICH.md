@@ -1,6 +1,6 @@
 # RIKA NEX – Firmware (Logger + Luftbox)
 
-Stand 0.3.6-luftbox (Kalibrierung Lab 20.12.2026, noch nicht geflasht; auf dem Board 0.3.5-luftbox). Läuft auf dem Produktiv-D1-Mini (rika_nex.local).
+Stand 0.3.6-luftbox (Kalibrierung Lab 20.12.2026, geflasht 20.12.2026). Läuft auf dem Produktiv-D1-Mini (rika_nex.local).
 Misst Brennraumtemperatur, Tür, Netz/Akku und stellt die Luftbox über den Servo;
 der AS5600 kontrolliert die Ist-Stellung. Noch **keine automatische Regelung** –
 die Stellung kommt aus Home Assistant.

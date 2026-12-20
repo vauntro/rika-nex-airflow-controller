@@ -363,4 +363,26 @@ Fahrt ganz auf → ganz zu ca. 0,8 s (passt in den 1-s-Puls). **Entscheidung: Ri
 | 1000 | 158,2° | 1800 | 1022 µs | 1051 µs |
 
 Grenzen 1000–2280 µs, Nachstellen mit 8 µs/°, Riemensprung-Erkennung ab 12° Abweichung.
-Noch offen: flashen und Kontrollfahrt über alle Voreinstellungen.
+Per OTA geflasht 20.12., 19:54 (Build auf NHFNNB01, RAM 39,6 %, Flash 32,9 %). Nullpunkt 3198 blieb im EEPROM erhalten.
+
+### Kontrollfahrt 0.3.6-luftbox (20.12.2026, 21:58–21:59)
+
+| Schritt | Soll ‰ | Ist ‰ | Winkel | Abweichung |
+|---|---|---|---|---|
+| Anfeuern | 1000 | 998 | 157,9° | −2 |
+| 750 von oben | 750 | 732 | 121,4° | −18 |
+| Abbrand stark | 500 | 498 | 89,0° | −2 |
+| Abbrand mittel | 335 | 341 | 61,0° | +6 |
+| 250 von oben | 250 | 260 | 46,5° | +10 |
+| Abbrand leicht | 165 | 170 | 30,5° | +5 |
+| Glut halten | 0 | 0 | 0,1° | 0 |
+| 250 von unten | 250 | 244 | 43,7° | −6 |
+| 750 von unten | 750 | 730 | 121,0° | −20 |
+| Glut halten (Ende) | 0 | 0 | 0,1° | 0 |
+
+- Alle Stellungen mit einer Fahrt „ok“, kein Nachstellen, kein Riemensprung, Magnet ok (AGC 21–23).
+- Voreinstellungen höchstens 6 ‰ daneben, „Glut halten“ exakt 0,1°.
+- **750 ‰ aus beiden Richtungen ca. −20 ‰** (121° statt 123,9°): systematisch, die Pulskennlinie ist zwischen
+  500 und 1000 ‰ nicht ganz linear. Abhilfe bei Bedarf: Stützpunkt bei 750 ‰ ergänzen.
+- 250 ‰: 16 ‰ (2,8°) Richtungsunterschied, im Rahmen.
+- Rohdaten bei Nico: `messungen/kontrollfahrt-2026-12-20-v036-*`.

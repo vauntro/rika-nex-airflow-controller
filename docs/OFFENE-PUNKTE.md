@@ -45,9 +45,8 @@ gepuffert werden).
 - Servo gekoppelt. AIR_US_AT_0 = 2360 µs (ganz zu, 27.10.). AIR_US_AT_1000 = 860 µs (ganz auf, bestätigt 28.10.). AS5600-Nullpunkt neu gesetzt und Linearität geprüft (21.11.): Kennlinie linear, Hysterese siehe oben.
 - ~~Klappen prüfen: Liegt der Übergang Primär/Sekundär wirklich bei 500 ‰?~~ Geklärt 20.12.: Übergang bei 89,4°,
   Primär ganz offen bei 158,2°, danach 24° Leerweg (`KALIBRIERUNG.md`, Neukalibrierung im Lab).
-- **Firmware 0.3.6-luftbox flashen und Kontrollfahrt** über alle Voreinstellungen (Zwei-Abschnitt-Skala, Pulse je
-  Fahrtrichtung, Grenze 2280 µs, Riemensprung-Erkennung). Bis dahin „Anfeuern“, „Glut halten“ und den Regler nicht
-  benutzen: 0.3.5 fährt noch 2360/860 µs.
+- ~~Firmware 0.3.6-luftbox flashen und Kontrollfahrt~~ erledigt 20.12.: alle Voreinstellungen ±6 ‰, Glut halten 0,1°.
+  Optional: Stützpunkt bei 750 ‰ ergänzen (dort systematisch ca. −20 ‰).
 - **Servohalter dauerhaft fixieren:** Im Lab hält ein Kunststoff-Kabelbinder den Halter gegen das Vorfedern (20.12.).
   Für den Ofen hitzefest lösen (Edelstahlband/Schelle oder verschraubtes Distanzstück im „U“), Riemen etwas straffer
   (lose Seite ca. 5 mm). Danach zwei Stellungen nachmessen, die Pulswerte hängen von der Spannung ab.
