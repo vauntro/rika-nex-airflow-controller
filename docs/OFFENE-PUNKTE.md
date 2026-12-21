@@ -24,8 +24,8 @@ gepuffert werden).
 
 ## Buzzer (ab 0.4.1)
 
-- 0.4.1-luftbox geflasht (21.12.). Buzzer anschließen und alle Signale über „Buzzer Test“ probehören. Lautstärke über
-  den Reihenwiderstand (33–47 Ω) einstellen, Freilaufdiode nachrüsten, sobald vorhanden.
+- 0.4.1-luftbox geflasht (21.12.). Buzzer mit 47 Ω angeschlossen, Test ok (lötfehler behoben). Lautstärke ggf. noch
+  über den Reihenwiderstand anpassen, Freilaufdiode nachrüsten, sobald vorhanden.
 - Signalzuordnung im Alltag prüfen: Ist das „Pling“ bei jeder Stellung zu häufig? Nachtruhe für fröhliche Töne gewünscht?
 - Im Lab ohne Thermoelement meldet der MAX6675 „Fühler offen“: dann kommt der Alarm Temperaturfühler, einmal
   quittieren.

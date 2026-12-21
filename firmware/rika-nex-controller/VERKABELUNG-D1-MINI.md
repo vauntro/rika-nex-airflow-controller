@@ -79,7 +79,7 @@ Geschaltet wird er deshalb mit einem **IRLZ44N** (Logic-Level-MOSFET, schaltet b
 
 | Bauteil | Anschluss |
 |---|---|
-| Buzzer + | über **33–47 Ω** an **5V** (begrenzt auf ca. 100 mA; 22 Ω, wenn zu leise) |
+| Buzzer + | über **47 Ω** an **5V** (eingebaut 21.12.: ziemlich laut; 10–22 Ω wäre lauter, dann mit Freilaufdiode) |
 | Buzzer − | IRLZ44N **Drain** (mittleres Bein) |
 | IRLZ44N **Source** (rechtes Bein, Schrift zu dir) | **G** |
 | IRLZ44N **Gate** (linkes Bein) | über 100–220 Ω an **D5** |
