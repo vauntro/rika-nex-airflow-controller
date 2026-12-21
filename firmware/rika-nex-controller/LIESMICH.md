@@ -1,6 +1,7 @@
 # RIKA NEX – Firmware (Logger + Luftbox)
 
-Stand 0.4.0-luftbox (Türautomatik, geflasht 20.12.2026 auf den D1 Mini im Lab, Funktionstest offen).
+Stand 0.4.1-luftbox (Buzzer für akustische Signale, geflasht 21.12.2026 auf den D1 Mini im Lab;
+Buzzer mit 47 Ω angeschlossen und getestet, Türautomatik-Funktionstest offen).
 Misst Brennraumtemperatur, Tür, Netz/Akku und stellt die Luftbox über den Servo;
 der AS5600 kontrolliert die Ist-Stellung. Noch **keine automatische Regelung** –
 die Stellung kommt aus Home Assistant. Einzige Automatik ist die **Türautomatik** (ab 0.4.0, s. u.).
@@ -33,6 +34,10 @@ die Stellung kommt aus Home Assistant. Einzige Automatik ist die **Türautomatik
 | switch Türautomatik (Konfiguration, ab 0.4.0) | ein/aus, Standard ein, im EEPROM |
 | number Anfeuern nach Türschließen (Konfiguration, ab 0.4.0) | Haltezeit 0–60 min, Standard 10 min, im EEPROM |
 | sensor Türautomatik Status (ab 0.4.0) | „bereit“, „aus“, „Tür offen · Anfeuern, danach …“, „Anbrennen · noch N min, danach …“ |
+| **sensor Alarm** (ab 0.4.1) | „keiner“ oder die anstehenden Alarme, z. B. „Riemen/Abweichung (quittiert)“ |
+| **button Alarm quittieren** (ab 0.4.1) | stoppt die Wiederholung der anstehenden Alarme |
+| switch Buzzer stumm (Konfiguration, ab 0.4.1) | unterdrückt fröhliche Töne und Hinweise, **Alarme kommen trotzdem**; im EEPROM |
+| select Buzzer Test (Konfiguration, ab 0.4.1) | spielt das gewählte Signal einmal, auch wenn stumm |
 
 Dashboard zum Einfügen: `../../home-assistant/rika-nex-dashboard.yaml`.
 
@@ -84,6 +89,31 @@ Bedienung währenddessen:
 
 Später, mit der Abbrandregelung, endet das Anfeuern nicht nach fester Zeit, sondern temperaturabhängig
 (Vorgabe Nico, 20.12.2026; `docs/OFFENE-PUNKTE.md`).
+
+## Akustische Signale (ab 0.4.1)
+
+Passiver Buzzer an D5 über IRLZ44N (Anschluss in `VERKABELUNG-D1-MINI.md`). Drei Klangfamilien, damit man sie
+auch aus dem Nebenraum nicht verwechselt (Wunsch Nico 20.12.2026: „fröhliche“ Signale und Alarmsignale):
+
+| Familie | Signal | Wann | Klang |
+|---|---|---|---|
+| fröhlich | Bereit | nach dem Start, erste MQTT-Verbindung | Dreiklang aufwärts c-e-g-c (1047–2093 Hz) |
+| fröhlich | Stellung erreicht | Stellung aus HA (Regler oder Voreinstellung) erreicht, Prüfung ok | kurzes „Pling“ g-c |
+| fröhlich | Gespeichert | Nullpunkt gespeichert | zwei kurze hohe Töne (2093 Hz) |
+| Hinweis | Tür auf | Türautomatik: Tür auf, Luft geht ganz auf | ein Piep (880 Hz) |
+| Hinweis | Zurückfahren | Haltezeit vorbei, Luft fährt zurück | zwei Piepe (880 Hz) |
+| **Alarm** | Riemen/Abweichung | Riemen übergesprungen (> 12°) oder Abweichung nach dem Nachstellen | Sirene hoch/tief (1400/700 Hz), 2 s |
+| **Alarm** | Temperaturfühler | 3 Fehlmessungen in Folge (6 s), z. B. Fühler offen | drei lange tiefe Töne (500 Hz) |
+| **Alarm** | Servo-Treiber/AS5600 | PCA9685 antwortet nicht oder AS5600 länger als 3 s gestört | fallende Tonfolge 1200→450 Hz |
+
+- Alarme ertönen sofort und dann **alle 30 s**, bis man sie in HA quittiert oder die Ursache weg ist
+  (Fühler wieder ok, nächste Fahrt ok, AS5600 wieder ok). Mehrere gleichzeitig: Vorrang Riemen, Fühler, Hardware.
+  Ein laufender Alarm wird von fröhlichen Tönen nicht übertönt.
+- Ereignisse: `alarm:riemen|fuehler|hardware`, `alarm:<id>_ende`, `alarm:quittiert`.
+- Bei Fahrten der Türautomatik gibt es kein „Pling“, dort reichen die Hinweistöne.
+- Tonfolgen in `src/buzzer.cpp`, Zuordnung zu den Ereignissen in `src/luftbox.cpp` und `src/main.cpp`,
+  Wiederholabstand und Alarmschwellen in `include/config.h` (`BUZZER_*`, `FUEHLER_ALARM_READINGS`, `AS_ALARM_MS`).
+- Später mit Regelung: Hinweis „Nachlegen empfohlen“ und Alarm Übertemperatur (`docs/OFFENE-PUNKTE.md`).
 
 ## Kalibrierung
 

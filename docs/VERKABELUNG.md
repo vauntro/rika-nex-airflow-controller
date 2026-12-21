@@ -17,7 +17,8 @@ Alle Module laufen mit **3,3 V Logik**. Die Elektronik sitzt im Sockelraum unter
 | SPI MOSI (nur MAX31856/MAX31865) | SDI | GPIO 23 | D7 (GPIO 13) |
 | SPI CS | CS | GPIO 5 | D8 (GPIO 15) |
 | Türkontakt (nach GND) | – | GPIO 27 | D7 mit MAX6675, D0 + 10 kΩ nach 3V3 mit MAX31856 |
-| Netzerkennung (Teiler 10k/20k) | – | GPIO 34 | D0 (nur mit MAX6675) |
+| Netzerkennung (Teiler 10k/20k) | – | GPIO 34 | entfällt am D1 Mini (D5 = Buzzer) |
+| Buzzer über IRLZ44N (ab FW 0.4.1) | – | noch offen | D5 (GPIO 14), nur mit MAX6675 |
 | Akkuspannung | – | GPIO 35 (Teiler 100k/100k) | A0 (+100 kΩ Vorwiderstand) |
 | Lebenszeichen an Watchdog | – | GPIO 25 | – |
 | Servoversorgung EIN | – | GPIO 26 | – |

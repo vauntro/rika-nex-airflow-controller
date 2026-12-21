@@ -3,6 +3,7 @@
 #include <EEPROM.h>
 #include <Wire.h>
 
+#include "buzzer.h"
 #include "config.h"
 
 namespace luftbox {
@@ -29,6 +30,9 @@ int lastAsRawPublished = -1000;
 unsigned long lastDiagPublish = 0;
 String lastSensorStatus;
 String lastStatus;
+bool chimeOnOk = false;         // Befehl aus HA: beim Erreichen der Stellung "Pling" spielen
+bool pcaFault = false;          // für den Alarm Hardware
+unsigned long asBadSince = 0;   // seit wann der AS5600 gestört ist, 0 = ok
 
 // Türautomatik
 enum class DoorPhase { Idle, Open, Hold };  // Hold = Tür wieder zu, Haltezeit läuft
@@ -49,6 +53,13 @@ void pub(const char* suffix, const String& value, bool retain = false) {
 }
 
 void event(const String& e) { pub("event", e); }
+
+// Alarm Hardware: Servo-Treiber fehlt oder AS5600 länger als AS_ALARM_MS gestört
+void updateHardwareAlarm() {
+  bool asFault = asBadSince && millis() - asBadSince >= AS_ALARM_MS;
+  if (pcaFault || asFault) buzzer::raise(buzzer::Alarm::Hardware);
+  else buzzer::clear(buzzer::Alarm::Hardware);
+}
 
 // --- PCA9685 (ein Servo-Kanal, 50 Hz) -----------------------------------------
 bool pcaWrite(uint8_t reg, uint8_t val) {
@@ -87,7 +98,13 @@ bool pulse(int us) {
   if (!pcaOk) pcaOk = pcaBegin();  // z. B. nach Umstecken bei laufendem Board
   if (!pcaOk) {
     event("luft:pca9685_fehlt");
+    pcaFault = true;
+    updateHardwareAlarm();
     return false;
+  }
+  if (pcaFault) {
+    pcaFault = false;
+    updateHardwareAlarm();
   }
   pcaSet(0, (uint16_t)(us * 4096UL / 20000UL));
   pulseUntil = millis() + SERVO_MOVE_MS;
@@ -162,6 +179,7 @@ void moveTo(int permille, bool viaPreset) {
   int from = ist >= 0 ? ist : soll;
   bool opening = from < 0 ? true : permille > from;
   int us = permilleToUs(permille, opening);
+  chimeOnOk = false;  // nur Befehle aus HA setzen das nach dem Aufruf wieder
   if (!pulse(us)) return;
   soll = permille;
   lastUs = us;
@@ -250,6 +268,7 @@ void readAngle() {
       lastSensorStatus = "keine Antwort";
       pub("luft/magnet", lastSensorStatus, true);
     }
+    if (!asBadSince) asBadSince = millis() | 1;
     return;
   }
   int raw = ((b[0] & 0x0F) << 8) | b[1];
@@ -285,8 +304,10 @@ void readAngle() {
   if (status != "ok") {
     ist = -1;
     istRaw = -1;
+    if (!asBadSince) asBadSince = millis() | 1;
     return;
   }
+  asBadSince = 0;
   istRaw = rel;
   ist = rawToPermille(rel);
   int d = abs(raw - lastAsRawPublished);
@@ -321,6 +342,7 @@ void checkPosition() {
     snprintf(tb, sizeof(tb), "Störung: Riemen übergesprungen? (%+.0f°)", diffDeg);
     setStatus(tb);
     event("luft:riemensprung:" + String((int)lroundf(diffDeg)));
+    buzzer::raise(buzzer::Alarm::Riemen);
     return;
   }
   int tol = soll == 0 ? AIR_CLOSED_TOL_PERMILLE : AIR_CHECK_TOL_PERMILLE;
@@ -344,9 +366,13 @@ void checkPosition() {
   if (abs(diff) > tol) {
     setStatus("Abweichung " + String(diff > 0 ? "+" : "") + String(diff) + " ‰");
     event("luft:abweichung:" + String(diff));
+    buzzer::raise(buzzer::Alarm::Riemen);
   } else {
     setStatus("ok");
+    buzzer::clear(buzzer::Alarm::Riemen);
+    if (chimeOnOk) buzzer::play(buzzer::Signal::Erreicht);
   }
+  chimeOnOk = false;
 }
 
 // --- Türautomatik -----------------------------------------------------------------
@@ -387,6 +413,7 @@ void doorFinish() {
     event("tuer:zurueck_unbekannt");
   } else {
     event("tuer:zurueck:" + String(t));
+    buzzer::play(buzzer::Signal::Zurueck);
     if (t != soll) moveTo(t, isPreset(t));
   }
   publishDoorStatus();
@@ -544,13 +571,19 @@ bool handleMessage(const String& t, const String& msg) {
   if (t == "cmd/luft_soll") {
     if (!msg.length()) return true;
     int p = constrain((int)lroundf(msg.toFloat()), 0, 1000);
-    if (!doorInterceptCommand(p, false)) moveTo(p, false);
+    if (!doorInterceptCommand(p, false)) {
+      moveTo(p, false);
+      chimeOnOk = true;
+    }
     return true;
   }
   if (t == "cmd/luft_preset") {
     for (const Preset& p : kPresets) {
       if (msg == p.name) {
-        if (!doorInterceptCommand(p.permille, true)) moveTo(p.permille, true);
+        if (!doorInterceptCommand(p.permille, true)) {
+          moveTo(p.permille, true);
+          chimeOnOk = true;
+        }
         return true;
       }
     }
@@ -563,6 +596,7 @@ bool handleMessage(const String& t, const String& msg) {
       saveZero(asRawClosed);
       lastAsRawPublished = -1000;
       event("luft:nullpunkt:" + String(asRawClosed));
+      buzzer::play(buzzer::Signal::Gespeichert);
     } else {
       event("luft:nullpunkt_fehler");
     }
@@ -621,6 +655,7 @@ void loop() {
   if (now - lastAsRead >= AS_INTERVAL_MS) {
     lastAsRead = now;
     readAngle();
+    updateHardwareAlarm();
   }
   if (checkAt && (long)(now - checkAt) >= 0) {
     checkAt = 0;
@@ -643,6 +678,7 @@ void doorChanged(bool open) {
     }
     doorPhase = DoorPhase::Open;
     event("tuer:anfeuern");
+    buzzer::play(buzzer::Signal::TuerAuf);
     if (soll != AIR_DOOR_OPEN_PERMILLE || ist < 0 || ist < AIR_DOOR_OPEN_PERMILLE - AIR_CHECK_TOL_PERMILLE)
       moveTo(AIR_DOOR_OPEN_PERMILLE, true);
   } else if (doorPhase == DoorPhase::Open) {

@@ -19,7 +19,7 @@ Alle Module laufen mit **3,3 V Logik**. Alle GND-Leitungen (Board, Module, Servo
 | D6 | 12 | MAX6675 SO |
 | D8 | 15 | MAX6675 CS (nur CS, nichts mit Pull-up) |
 | D7 | 13 | Türkontakt (interner Pull-up) |
-| D5 | 14 | frei, vorgesehen für Netzerkennung (Teiler 10k/20k), noch nicht bestückt |
+| D5 | 14 | Buzzer (ab FW 0.4.1) über IRLZ44N, siehe unten |
 | A0 | ADC | Akkuspannung über 100 kΩ Vorwiderstand |
 | D3, D4 | 0, 2 | **frei lassen** (Bootmodus) |
 
@@ -71,11 +71,28 @@ beim Erwärmen, sind die Adern vertauscht. Verlängern nur mit Typ-K-Ausgleichsl
 Anschluss 1 an **D7**, Anschluss 2 an **G**. Tür zu = Kontakt geschlossen = LOW. Kabelbruch liest sich wie
 „Tür offen“ (sichere Seite).
 
+## Buzzer (ab FW 0.4.1)
+
+Magnetischer Buzzer aus einem PC-Gehäuse, passiv (klickt an Gleichspannung), Spule 11,7 Ω. Nicht direkt an D5:
+an 3,3 V zöge er weit über die ca. 12 mA eines ESP8266-Pins, und die Abschaltspitze der Spule ginge in den Pin.
+Geschaltet wird er deshalb mit einem **IRLZ44N** (Logic-Level-MOSFET, schaltet bei 3,3 V voll durch):
+
+| Bauteil | Anschluss |
+|---|---|
+| Buzzer + | über **47 Ω** an **5V** (eingebaut 21.12.: ziemlich laut; 10–22 Ω wäre lauter, dann mit Freilaufdiode) |
+| Buzzer − | IRLZ44N **Drain** (mittleres Bein) |
+| IRLZ44N **Source** (rechtes Bein, Schrift zu dir) | **G** |
+| IRLZ44N **Gate** (linkes Bein) | über 100–220 Ω an **D5** |
+| 10 kΩ | Gate → G (hält den MOSFET beim Booten sicher aus) |
+| Freilaufdiode (optional, empfohlen) | 1N4148/1N4007 parallel zum Buzzer, Ring an 5 V |
+
+Ohne Diode geht es vorerst: Der IRLZ44N ist lawinenfest und verträgt die kleine Abschaltspitze.
+
 ## Netzerkennung und Akku
 
 - **Netzerkennung:** auf der Platine (Dez. 2026) nicht bestückt, in der Firmware ab 0.3.5 abgeschaltet
-  (`PIN_MAINS_SENSE -1`, meldet fest „netz“). Vorgesehen: 5 V vom Netzteil (vor dem Lademodul) → 10 kΩ → **D5**
-  → 20 kΩ → G, dann in `config.h` `PIN_MAINS_SENSE 14` setzen. D0 ist durch SCK belegt.
+  (`PIN_MAINS_SENSE -1`, meldet fest „netz“). D5 ist ab 0.4.1 durch den Buzzer belegt, D0 durch SCK. Am D1 Mini
+  bleibt damit kein Pin für die Netzerkennung, sie kommt erst mit dem ESP32.
 - **Akkuspannung:** Akku + → 100 kΩ → **A0**. Mit dem Teiler auf dem Board sind 4,2 V Vollausschlag. Ohne Akku
   ist der Wert bedeutungslos (z. B. 0,04 V).
 

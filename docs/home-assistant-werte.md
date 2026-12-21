@@ -53,6 +53,17 @@ Status-Werte:
 - **Sensor: …:** AS5600 liefert gerade keinen gültigen Wert
 - **Kalibrierung … µs:** letzte Fahrt kam vom Kalibrier-Feld
 
+## Alarm und Buzzer (ab 0.4.1)
+
+| Wert | Was er bedeutet |
+|---|---|
+| **Alarm** | „keiner“ oder was gerade ansteht: „Riemen/Abweichung“, „Temperaturfühler“, „Servo-Treiber/AS5600“. „(quittiert)“ heißt: Ursache besteht noch, der Buzzer wiederholt aber nicht mehr. |
+| **Alarm quittieren** (Button) | Stoppt die Wiederholung (alle 30 s) der anstehenden Alarme. Ein neuer Alarm ertönt wieder. |
+| **Buzzer stumm** (Schalter) | Keine fröhlichen Töne und Hinweise mehr. Alarme kommen trotzdem. |
+| **Buzzer Test** (Auswahl) | Spielt das gewählte Signal einmal zum Probehören. |
+
+Welches Signal wann kommt, steht in `firmware/rika-nex-controller/LIESMICH.md`.
+
 ## Service (Diagnose und Konfiguration)
 
 | Wert | Was er bedeutet |
