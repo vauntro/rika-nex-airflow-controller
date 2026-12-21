@@ -5,7 +5,7 @@ Alle Änderungen am Projekt (Firmware, Kalibrierung, Hardware, Planung) werden h
 ## 2026-12-20
 
 ### Firmware
-- **0.4.1-luftbox: Buzzer für akustische Signale** (noch nicht geflasht). Passiver Buzzer aus einem PC-Gehäuse
+- **0.4.1-luftbox: Buzzer für akustische Signale** (geflasht 21.12., 01:55, per OTA bei geschlossener Tür; danach Version, Magnet ok, keine Bewegung, kein Alarm; Buzzer noch nicht angeschlossen). Passiver Buzzer aus einem PC-Gehäuse
   (11,7 Ω) an **D5** über IRLZ44N und 33–47 Ω an 5 V. Fröhliche Signale (Bereit, Stellung erreicht, Gespeichert),
   Hinweise (Tür auf, Zurückfahren) und Alarme (Riemen/Abweichung, Temperaturfühler, Servo-Treiber/AS5600), die sich
   alle 30 s wiederholen, bis sie quittiert sind oder die Ursache weg ist. Neue HA-Entitäten: Sensor Alarm, Button
